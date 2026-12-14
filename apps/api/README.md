@@ -1,8 +1,9 @@
 # QuakeStudio API
 
 FastAPI + PostgreSQL for admin sessions, versioned content, feedback, and an
-audit trail. It runs locally for development and can be hosted on Render; the
-static frontend uses it only when an API origin is configured.
+audit trail. It runs locally for development; hosted, the API runs on Render
+and the database on Supabase, and the static frontend uses it only when an
+API origin is configured.
 
 The simulation itself does **not** run here. It stays in the browser Web Worker,
 so dragging a slider never waits for a network round trip. This service owns:
@@ -18,7 +19,8 @@ so dragging a slider never waits for a network round trip. This service owns:
 ## Requirements
 
 - Python 3.12+
-- PostgreSQL 16 (Docker Compose is provided)
+- PostgreSQL 16 — locally via the provided Docker Compose, or on Supabase
+  when hosted (see below)
 - Node 22.12+ if you want to regenerate the content contract
 
 ## First run
@@ -61,10 +63,14 @@ for admin sign-in, drafts, publishing, and feedback. A production build uses
 the API only when `VITE_API_URL` is set; the APK never uses it. If the API is
 not reachable, the app keeps its browser-local content and feedback fallback.
 
-To host this service on Render and connect the Vercel frontend, follow
-[`../../docs/render.md`](../../docs/render.md). The repository root includes a
-`render.yaml` Blueprint and `apps/api/render-start.sh` for migrations and the
-first-boot seed.
+To host this service on Render (with its database on Supabase) and connect
+the Vercel frontend, follow [`../../docs/render.md`](../../docs/render.md)
+and [`../../docs/supabase.md`](../../docs/supabase.md). The repository root
+includes a `render.yaml` Blueprint and `apps/api/render-start.sh` for
+migrations and the first-boot seed. The hosted database is reached through
+the `QUAKESTUDIO_DATABASE_URL` secret, set to the Supabase **Session
+pooler** URI; `app/config.py` normalises it and appends `sslmode=require`
+for Supabase hosts.
 
 ## Content contract
 
@@ -116,8 +122,10 @@ python -m pytest
 ```
 
 The test suite uses an in-memory SQLite database so it does not need a running
-Postgres instance. PostgreSQL remains the supported database for real use; the
-models use JSONB on Postgres and generic JSON on SQLite.
+Postgres instance. PostgreSQL remains the supported database for real use —
+locally via Docker, hosted on Supabase; the models use JSONB on Postgres and
+generic JSON on SQLite. There is no Supabase-specific code: Supabase is the
+managed Postgres host, reached through the same `QUAKESTUDIO_DATABASE_URL`.
 
 ## Deliberate limits
 

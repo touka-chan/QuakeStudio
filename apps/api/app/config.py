@@ -1,8 +1,8 @@
 """Application settings.
 
-Defaults are for local development. A hosted deployment such as Render
-overrides these through environment variables; see docs/render.md at the
-repository root.
+Defaults are for local development. A hosted deployment overrides these
+through environment variables: the API runs on Render and the database on
+Supabase; see docs/render.md and docs/supabase.md at the repository root.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -60,16 +61,29 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _normalise_database_url(cls, value: str) -> str:
-        """Accept the plain URLs that hosts such as Render inject.
+        """Accept the plain URLs that hosts such as Render and Supabase give out.
 
-        Render's `connectionString` is `postgres://...` or `postgresql://...`,
-        while SQLAlchemy needs the psycopg driver named explicitly.
+        Supabase (Dashboard -> Connect) hands out `postgres://...` or
+        `postgresql://...`, while SQLAlchemy needs the psycopg driver named
+        explicitly. Supabase also requires TLS, so a Supabase host without an
+        SSL parameter gets `sslmode=require` appended; a URL the user already
+        configured is never rewritten a second time. Local Docker URLs are
+        left untouched.
         """
 
         value = value.strip()
         for prefix in ("postgres://", "postgresql://"):
             if value.startswith(prefix):
-                return f"postgresql+psycopg://{value[len(prefix) :]}"
+                value = f"postgresql+psycopg://{value[len(prefix) :]}"
+                break
+
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").lower()
+        if host == "supabase.co" or host.endswith(".supabase.co") or host.endswith(".supabase.com"):
+            query = parse_qsl(parsed.query, keep_blank_values=True)
+            if not any(key in {"sslmode", "ssl"} for key, _ in query):
+                query.append(("sslmode", "require"))
+                value = urlunparse(parsed._replace(query=urlencode(query)))
         return value
 
     @model_validator(mode="after")

@@ -8,7 +8,7 @@ from app.config import Settings
 from app.security import clear_session_cookie, set_session_cookie
 
 
-def test_render_database_url_is_normalised() -> None:
+def test_plain_postgres_url_is_normalised() -> None:
     settings = Settings(database_url="postgres://user:pass@db.example.com:5432/app")
     assert settings.database_url == "postgresql+psycopg://user:pass@db.example.com:5432/app"
 
@@ -16,6 +16,40 @@ def test_render_database_url_is_normalised() -> None:
 def test_plain_postgresql_url_is_normalised() -> None:
     settings = Settings(database_url="postgresql://user:pass@db.example.com:5432/app")
     assert settings.database_url == "postgresql+psycopg://user:pass@db.example.com:5432/app"
+
+
+def test_supabase_session_pooler_url_requires_ssl() -> None:
+    # The URI Supabase's Connect dialog hands out for a cloud deployment.
+    # The app must name the psycopg driver and require TLS on its own, so the
+    # operator only has to paste the URI into the host's secret store.
+    settings = Settings(
+        database_url=(
+            "postgres://postgres.abcdefghijklmnopqrst:secret-password"
+            "@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+        )
+    )
+    assert settings.database_url == (
+        "postgresql+psycopg://postgres.abcdefghijklmnopqrst:secret-password"
+        "@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+
+
+def test_supabase_url_keeps_an_explicit_sslmode() -> None:
+    settings = Settings(
+        database_url="postgresql://postgres.ref:pass@db.ref.supabase.co:5432/postgres?sslmode=verify-full"
+    )
+    assert settings.database_url == (
+        "postgresql+psycopg://postgres.ref:pass@db.ref.supabase.co:5432/postgres?sslmode=verify-full"
+    )
+
+
+def test_local_postgresql_url_is_left_without_ssl() -> None:
+    settings = Settings(
+        database_url="postgresql+psycopg://quakestudio:quakestudio@localhost:5432/quakestudio"
+    )
+    assert settings.database_url == (
+        "postgresql+psycopg://quakestudio:quakestudio@localhost:5432/quakestudio"
+    )
 
 
 def test_origins_drop_trailing_slashes() -> None:

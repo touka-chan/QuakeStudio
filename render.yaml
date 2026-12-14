@@ -1,18 +1,16 @@
 # Render Blueprint for the QuakeStudio content API.
 #
-# The static frontend stays on Vercel; this service only owns admin sessions,
-# versioned content, feedback, and the audit trail. See docs/render.md.
+# The static frontend stays on Vercel and the database lives on Supabase
+# (PostgreSQL); this service only owns admin sessions, versioned content,
+# feedback, and the audit trail. See docs/render.md and docs/supabase.md.
 #
-# The free plans are enough to try it, but free web services sleep after a
-# period of inactivity and free databases have their own limits. Change both
-# plans to a paid tier if this is going to be used for real data collection.
-
-databases:
-  - name: quakestudio-db
-    databaseName: quakestudio
-    user: quakestudio
-    plan: free
-    region: singapore
+# The free plan is enough to try it, but free web services sleep after a
+# period of inactivity, and the Supabase free tier has its own limits. Move
+# to paid tiers if this is going to be used for real data collection.
+#
+# There is deliberately no Render database in this Blueprint any more: the
+# connection string is a prompted secret (see QUAKESTUDIO_DATABASE_URL
+# below), so this file never contains a credential.
 
 services:
   - type: web
@@ -26,10 +24,17 @@ services:
     healthCheckPath: /api/v1/health
     autoDeployTrigger: commit
     envVars:
+      # Supabase PostgreSQL, in the Singapore region to sit next to this
+      # service. Paste the SESSION POOLER URI from the Supabase Dashboard
+      # (Connect -> Session pooler, port 5432) when Render prompts for it:
+      #   postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
+      # Not the direct db.<project-ref>.supabase.co URI (IPv6-only, which a
+      # cloud web service may not reach) and not the transaction pooler on
+      # port 6543 (PgBouncer transaction mode is unsafe for Alembic
+      # migrations). `sync: false` marks this as a prompted secret, so the
+      # Blueprint never stores it. The API appends sslmode=require itself.
       - key: QUAKESTUDIO_DATABASE_URL
-        fromDatabase:
-          name: quakestudio-db
-          property: connectionString
+        sync: false
       - key: QUAKESTUDIO_ENVIRONMENT
         value: production
       # Change this to your real frontend origin. A Vercel preview URL is a

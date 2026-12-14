@@ -132,10 +132,10 @@ That is not a degraded offline mode. **The simulation makes no server call**:
 mass, stiffness, damping, the Newmark integration and the Cholesky solve all
 happen on the device, so the solver needs no network at all. A separate FastAPI
 + PostgreSQL service owns optional admin content and usability feedback. It can
-run on `localhost` or on Render; a hosted build uses it only when
-`VITE_API_URL` is set, and the APK never uses it. See
-[`apps/api/README.md`](apps/api/README.md) and
-[`docs/render.md`](docs/render.md).
+run on `localhost`, or hosted — API on Render, database on Supabase; a hosted
+build uses it only when `VITE_API_URL` is set, and the APK never uses it. See
+[`apps/api/README.md`](apps/api/README.md), [`docs/render.md`](docs/render.md)
+and [`docs/supabase.md`](docs/supabase.md).
 
 **Android** gets a real one-click install: the **Install app** button in the top
 bar, driven by Chromium's `beforeinstallprompt`.
@@ -594,7 +594,8 @@ development one**.
 - Python 3.11+ — for the reference solver and the usability analysis
   (verified on 3.13)
 - Python 3.12+ and PostgreSQL 16 — only if you are running the API locally
-  (Docker Compose is provided under `apps/api`; Render can host it instead)
+  (Docker Compose is provided under `apps/api`; hosted, the database is on
+  Supabase and the API on Render — see [`docs/supabase.md`](docs/supabase.md))
 
 ## Getting started
 
@@ -613,7 +614,9 @@ to browser storage if it is not running. A hosted build uses it only when
 `VITE_API_URL` is set at build time; without that variable the deployed app
 keeps the browser-only behaviour. The APK never uses the API. Start the local
 service when you need server-side sessions, versioned content, or shared SUS
-responses, or follow [`docs/render.md`](docs/render.md) to host it.
+responses, or follow [`docs/render.md`](docs/render.md) and
+[`docs/supabase.md`](docs/supabase.md) to host it (API on Render, database
+on Supabase).
 
 ```powershell
 # Terminal 1 — PostgreSQL (Docker), schema, seed, then the API
@@ -632,7 +635,9 @@ Keep the existing `npm run dev` process running in a second terminal. The
 `backend:dev` script works too, but only from a shell where the virtual
 environment is active. The full setup, API surface, and test commands are in
 [`apps/api/README.md`](apps/api/README.md). To host the same service on Render
-and point Vercel at it, see [`docs/render.md`](docs/render.md). The content
+with its database on Supabase and point Vercel at it, see
+[`docs/render.md`](docs/render.md) and [`docs/supabase.md`](docs/supabase.md).
+The content
 contract is generated from the same Zod schema the admin already uses:
 
 ```bash
@@ -709,7 +714,7 @@ QuakeStudio/
 │     ├─ types/                       # shared types + Zod schemas
 │     ├─ android/                     # Capacitor native project (generated)
 │     └─ lib/
-├─ apps/api/                          # FastAPI + PostgreSQL service (local or Render)
+├─ apps/api/                          # FastAPI + PostgreSQL (local; hosted: Render API + Supabase DB)
 │  ├─ app/                            # routers, models, validation, security
 │  ├─ alembic/                        # schema migrations
 │  ├─ seed/content.json               # generated from the Zod defaults
@@ -726,6 +731,7 @@ QuakeStudio/
 ├─ tools/android/build-apk.mjs         # finds a working JDK, then builds the APK
 ├─ docs/
 │  ├─ render.md                        # hosting the API on Render
+│  ├─ supabase.md                      # hosting the database on Supabase
 │  ├─ review-packet.md                 # ← what the engineering adviser reviews
 │  ├─ assumptions.md                   # the full record behind that packet
 │  ├─ validation-report.md             # generated: TS vs Python (Phase 5)

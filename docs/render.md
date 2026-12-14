@@ -1,8 +1,11 @@
 # Hosting the API on Render
 
 The simulator still runs entirely in the browser. Render hosts only the
-FastAPI + PostgreSQL service that owns admin sessions, versioned content,
-feedback, and the audit trail. The static frontend stays on Vercel.
+FastAPI web service that owns admin sessions, versioned content, feedback,
+and the audit trail; its PostgreSQL database lives on Supabase. The static
+frontend stays on Vercel. For the database side — creating the Supabase
+project, choosing the Session pooler URI, and moving existing data — see
+[`docs/supabase.md`](supabase.md).
 
 > Educational prototype, not a structural safety assessment. The engineering
 > assumptions remain placeholders pending adviser review.
@@ -13,7 +16,7 @@ feedback, and the audit trail. The static frontend stays on Vercel.
 Vercel (static React app)  ──HTTPS──▶  Render Web Service (FastAPI)
                                              │
                                              ▼
-                                      Render PostgreSQL
+                                      Supabase PostgreSQL
 ```
 
 - The solver, worker, and simulation history stay on the device.
@@ -24,6 +27,9 @@ Vercel (static React app)  ──HTTPS──▶  Render Web Service (FastAPI)
 
 - The repository is pushed to GitHub.
 - A Render account.
+- A Supabase project for the database, in the Singapore region — see
+  [`docs/supabase.md`](supabase.md) for creating it and copying its Session
+  pooler URI.
 - A Vercel project for this repository.
 - The Vercel production origin, for example `https://quake-studio.vercel.app`.
 
@@ -33,17 +39,22 @@ Vercel (static React app)  ──HTTPS──▶  Render Web Service (FastAPI)
 2. Choose **New → Blueprint**.
 3. Connect this repository and select the branch that contains `render.yaml`.
 4. Apply the Blueprint.
-5. When Render asks for `QUAKESTUDIO_ADMIN_PASSWORD`, enter a strong password.
+5. When Render asks for `QUAKESTUDIO_DATABASE_URL`, paste the Supabase
+   **Session pooler** URI (Dashboard → Connect, port 5432) — see
+   [`docs/supabase.md`](supabase.md) for why this form and not the direct or
+   transaction-pooler URI. It is a secret: it carries the database password.
+6. When Render asks for `QUAKESTUDIO_ADMIN_PASSWORD`, enter a strong password.
    Do not reuse the local demo password.
-6. If your frontend is not `https://quake-studio.vercel.app`, edit
+7. If your frontend is not `https://quake-studio.vercel.app`, edit
    `QUAKESTUDIO_ALLOWED_ORIGINS` before applying. Use the exact origin: scheme,
    host, and no trailing slash. A Vercel preview URL is a different origin.
 
-The Blueprint creates:
+The Blueprint creates only:
 
-- `quakestudio-db`, a Render PostgreSQL database.
 - `quakestudio-api`, a Python web service rooted at `apps/api`.
-- The database connection, migrations, admin, and seed content on boot.
+
+The database connection is the Supabase URI from step 5; migrations, the
+admin account, and seed content still happen on boot.
 
 `apps/api/render-start.sh` is the boot command. It runs:
 
@@ -72,8 +83,10 @@ It should return:
 ```
 
 If it returns `503`, open the Render logs. The usual causes are a missing
-`QUAKESTUDIO_ADMIN_PASSWORD` on the first boot, a database that is still
-starting, or a migration failure.
+`QUAKESTUDIO_DATABASE_URL` or `QUAKESTUDIO_ADMIN_PASSWORD` secret, a
+Supabase URI that is not the Session pooler form (see
+[`docs/supabase.md`](supabase.md)), a paused Supabase free project, or a
+migration failure.
 
 ## 3. Point Vercel at the API
 
@@ -148,18 +161,24 @@ proxy is the least surprising option for a public deployment.
 `render.yaml` uses free plans so the setup is easy to try. Before collecting
 real study data:
 
-- Free web services sleep after inactivity, so the first request can take a
-  while. The frontend allows a longer timeout for a configured hosted API, but
-  a cold start can still fail.
-- Free PostgreSQL has storage and availability limits and may expire.
+- Free Render web services sleep after inactivity, so the first request can
+  take a while. The frontend allows a longer timeout for a configured hosted
+  API, but a cold start can still fail.
+- The Supabase free tier pauses projects after inactivity and has storage,
+  connection, and egress limits.
 - There is no horizontal scaling or background worker in this Blueprint.
 
-Move both services to a paid plan if the API needs to be reliably available.
+Move the Render service and the Supabase project to paid tiers if the API
+needs to be reliably available.
 
 ## Security checklist
 
 - Use a strong, unique `QUAKESTUDIO_ADMIN_PASSWORD`. It is a Render secret, not
   a value in Git.
+- `QUAKESTUDIO_DATABASE_URL` is likewise a Render-only secret — it carries
+  the Supabase database password. Never expose it as a `VITE_*` variable,
+  and rotate it in Supabase (then update Render) if it ever leaks. See the
+  security checklist in [`docs/supabase.md`](supabase.md).
 - Keep `QUAKESTUDIO_ENABLE_DOCS=false` in production. The interactive docs are
   disabled by the Blueprint.
 - List only the exact frontend origin in `QUAKESTUDIO_ALLOWED_ORIGINS`.
