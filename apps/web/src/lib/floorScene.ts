@@ -27,6 +27,15 @@ export type FloorContentItem = {
   size: [number, number, number];
   /** Rotation about Y, in radians. */
   rotationY: number;
+  /**
+   * Which material the viewer should draw this box with.
+   *
+   * A prop is a few boxes rather than one, so a desk can have a tabletop, a
+   * pedestal and a monitor. The viewer groups them by this role and draws one
+   * instanced mesh per role, which keeps a floor at three draw calls however
+   * many parts it has. Absent means `body`.
+   */
+  part?: 'body' | 'accent' | 'dark';
 };
 
 /** Keep a dimension usable on a tiny building without letting it dominate. */
@@ -41,6 +50,13 @@ function itemScale(widthM: number, depthM: number): number {
  * group stays inside the slab whatever its size. `topY` is the slab's top
  * surface relative to the floor group's origin, so an object sits ON the slab
  * instead of half-sunk into it.
+ *
+ * Each use is drawn as a small compound prop rather than one anonymous box:
+ * a desk is a tabletop over a pedestal with a monitor, a bed is a frame,
+ * mattress, pillow and headboard, a storage pile is a pallet with crates on
+ * it. They stay diagrammatic - a handful of boxes, not a furniture schedule -
+ * but a student can now tell an office floor from a bedroom floor at a glance.
+ * `custom` gets none: there is no use we can draw.
  */
 export function floorContents(
   occupancy: Occupancy,
@@ -52,44 +68,66 @@ export function floorContents(
   const halfWidth = widthM * 0.28;
   const halfDepth = depthM * 0.28;
 
-  const place = (
+  /**
+   * One box. `fx`/`fz` place it as fractions of the floor's half-extents,
+   * `lift` is the height of its underside above the slab (in unscaled metres),
+   * and `size` is the unscaled full size.
+   */
+  const box = (
     fx: number,
     fz: number,
     size: [number, number, number],
-    rotationY = 0,
+    lift = 0,
+    part: NonNullable<FloorContentItem['part']> = 'body',
   ): FloorContentItem => ({
-    position: [fx * halfWidth, topY + (size[1] * scale) / 2, fz * halfDepth],
+    position: [fx * halfWidth, topY + (lift + size[1] / 2) * scale, fz * halfDepth],
     size: [size[0] * scale, size[1] * scale, size[2] * scale],
-    rotationY,
+    rotationY: 0,
+    part,
   });
 
   switch (occupancy) {
-    case 'office':
-      // Three desks — taller, narrower, slightly rotated so they read as
-      // workstations with a monitor raised above the surface.
-      return [
-        place(-0.55, -0.3, [0.75, 0.85, 0.55], 0.25),
-        place(0.05, 0.35, [0.75, 0.85, 0.55], -0.15),
-        place(0.6, -0.25, [0.75, 0.85, 0.55], 0.1),
+    case 'office': {
+      // Three workstations: tabletop over a pedestal, monitor at the back.
+      // No rotation: a rotated desk would need its parts rotated around the
+      // desk's centre, and a misaligned monitor reads worse than a square one.
+      const spots: Array<[number, number]> = [
+        [-0.55, -0.3],
+        [0.05, 0.35],
+        [0.6, -0.25],
       ];
-    case 'residential':
-      // Two beds — lower and longer, running front-to-back like real beds.
-      return [place(-0.5, 0.05, [1.4, 0.38, 1.9], -0.05), place(0.5, 0.05, [1.4, 0.38, 1.9], 0.05)];
+      return spots.flatMap(([fx, fz]) => [
+        box(fx, fz, [0.85, 0.06, 0.5], 0.38),
+        box(fx, fz, [0.7, 0.38, 0.42]),
+        box(fx, fz - 0.17, [0.34, 0.24, 0.04], 0.44, 'dark'),
+      ]);
+    }
+    case 'residential': {
+      // Two beds: frame, mattress, pillow and headboard.
+      return [-0.5, 0.5].flatMap((fx) => [
+        box(fx, 0.05, [1.4, 0.18, 1.9], 0.1),
+        box(fx, 0.05, [1.32, 0.16, 1.82], 0.28),
+        box(fx, -0.6, [0.5, 0.07, 0.3], 0.44, 'accent'),
+        box(fx, -0.92, [1.4, 0.35, 0.06], 0.1, 'dark'),
+      ]);
+    }
     case 'parking':
-      // Four parking bays — flatter, wider, shorter height so they read
-      // as parked vehicles / bays rather than thin lines.
-      return [
-        place(-0.72, 0, [0.85, 0.18, 2.05], 0),
-        place(-0.24, 0, [0.85, 0.18, 2.05], -0.02),
-        place(0.24, 0, [0.85, 0.18, 2.05], 0.02),
-        place(0.72, 0, [0.85, 0.18, 2.05], 0),
-      ];
-    case 'storage':
-      // A 3 × 2 grid of crates — square, slightly taller, rotated
-      // individually so the grid reads as stacked storage.
-      return [-0.6, 0, 0.6].flatMap((x) =>
-        [-0.45, 0.45].map((z) => place(x, z, [0.72, 0.78, 0.72], (x + z) * 0.15)),
-      );
+      // Three cars in a row. CarGroup turns each of these into a body, cabin
+      // and wheels, so the size here is the car's footprint, not a box. Sized
+      // like a real car against the floor, and spaced so they do not overlap.
+      return [-0.62, 0, 0.62].map((fx) => ({
+        position: [fx * halfWidth, topY, 0] as [number, number, number],
+        size: [1.6 * scale, 0.6 * scale, 3.6 * scale] as [number, number, number],
+        rotationY: 0,
+      }));
+    case 'storage': {
+      // Two piles: a pallet with a big crate and a smaller one stacked on it.
+      return [-0.45, 0.45].flatMap((fx) => [
+        box(fx, 0, [0.9, 0.08, 0.9], 0, 'dark'),
+        box(fx, 0, [0.7, 0.5, 0.7], 0.08),
+        box(fx, 0, [0.55, 0.4, 0.55], 0.58, 'accent'),
+      ]);
+    }
     case 'custom':
       // Nothing invented for a floor whose use we do not know.
       return [];

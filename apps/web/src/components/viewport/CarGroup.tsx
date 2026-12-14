@@ -49,18 +49,19 @@ export function CarGroup({
         const rot = item.rotationY;
         return (
           <group key={i} position={[px, py, pz]} rotation={[0, rot, 0]}>
-            {/* Main body — solid */}
+            {/* Main body — solid. Sits ON the item's position: its underside
+                is exactly at py, so a car never dips into the slab. */}
             <mesh
               geometry={bodyGeometry}
               material={bodyMaterial}
-              position={[0, (sy * 0.5) / 2, 0]}
+              position={[0, sy * 0.3, 0]}
               scale={[sx, sy * 0.6, sz]}
             />
             {/* Main body — wire outline */}
             <lineSegments
               geometry={bodyEdges}
               material={wireMaterial}
-              position={[0, (sy * 0.5) / 2, 0]}
+              position={[0, sy * 0.3, 0]}
               scale={[sx, sy * 0.6, sz]}
             />
             {/* Cabin — solid */}
