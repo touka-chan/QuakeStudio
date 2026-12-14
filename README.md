@@ -24,7 +24,7 @@ optional and awaiting client + engineering-adviser approval.**
 | 4 | Parameter comparison & persistence | ✅ |
 | 5 | Verification, accessibility, performance, copy review | ✅ |
 | 6 | Usability testing — instrument, protocol, expert review ✅ · **study not yet run** ⏳ | ⏳ |
-| 7 | _Optional_ — site factors (soil, foundation, fault distance) | ⏳ |
+| 7 | _Optional_ — site factors (soil, foundation, fault distance, magnitude) | ✅ inputs · factor values pending adviser |
 
 ### What has been verified
 
@@ -197,9 +197,12 @@ Controls worth knowing about:
   invisible at this scale. The slider magnifies the 3D view only; **the numbers
   stay true**, and the playback bar says so in as many words.
 
-**Disabled on purpose:** Site & ground (soil, foundation, fault distance) is
-visible but unavailable — Phase 7 scope, pending engineering approval. It is
-labelled as such rather than hidden, so the boundary of the model is explicit.
+**Site & ground:** soil type and foundation sit on the Building tab; fault
+distance and earthquake magnitude sit under the earthquake controls. Soil
+multiplies the shaking the building feels and the foundation multiplies the
+story stiffness; magnitude and distance only estimate a shaking strength you
+may apply with one click. Every factor is a placeholder listed for review on
+the assumptions page — see `docs/assumptions.md` §5c.
 
 ### Floors & loads
 
@@ -863,7 +866,7 @@ it is best done now rather than once there are more commits.
 | Period coefficients are the same for all four materials | Engineering adviser — [`docs/review-packet.md`](docs/review-packet.md) group 2a |
 | Drift-ratio definition differs per-floor *peaks* | Engineering adviser |
 | Usability study has not been run | **People** — needs ~10 students, [`docs/usability-plan.md`](docs/usability-plan.md) |
-| Site factors (soil, foundation, fault distance) | Client + engineering adviser (Phase 7) |
+| Site-factor values (soil, foundation, magnitude–distance) | Engineering adviser — the inputs are in; every factor is a placeholder, [`docs/assumptions.md`](docs/assumptions.md) §5c |
 
 The drift bands were measured rather than guessed: across 84 runs through the
 shipping engine, the thresholds that shipped put **74 % of runs in one colour**,

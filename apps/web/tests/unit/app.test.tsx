@@ -510,11 +510,19 @@ describe('building controls', () => {
     expect(screen.getByRole('radiogroup', { name: /frame type/i })).toBeInTheDocument();
   });
 
-  it('marks the Phase 7 site controls as unavailable rather than hiding them', async () => {
+  it('offers the site factors as real controls, on the tabs they belong to', async () => {
     const user = userEvent.setup();
     render(<AppShell forceDesktopLayout />);
+
+    // Soil and foundation are properties of the building.
+    expect(screen.getByRole('radiogroup', { name: /soil type/i })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /foundation/i })).toBeInTheDocument();
+
+    // Fault distance and magnitude are properties of the site and earthquake.
     await user.click(screen.getByRole('tab', { name: /earthquake/i }));
-    expect(screen.getByText(/soil, foundation and fault distance/i)).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: /fault distance/i })).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: /earthquake magnitude/i })).toBeInTheDocument();
+    expect(screen.getByText(/estimated shaking strength/i)).toBeInTheDocument();
   });
 });
 

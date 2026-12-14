@@ -1,9 +1,16 @@
 import { FieldRow } from './FieldRow';
 import {
+  FOUNDATION_TYPES,
+  FOUNDATION_TYPE_IDS,
   GEOMETRY,
   MATERIALS,
+  SITE_DEFAULTS,
+  SOIL_TYPES,
+  SOIL_TYPE_IDS,
+  type FoundationTypeId,
   type FrameTypeId,
   type MaterialId,
+  type SoilTypeId,
 } from '@/config/engineeringAssumptions';
 import { useConfigStore } from '@/store/configStore';
 import { sideIndex, type CompareSide } from '@/store/compareStore';
@@ -117,6 +124,37 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
         optionHelp={FRAME_HELP}
       />
 
+      {/*
+        Soil and foundation joined the building panel with the client's
+        site-factor revision. Each group shows ONE caption: the selected
+        option's description. The placeholder warning that used to repeat
+        under both groups is stated once, below them.
+      */}
+      <ChoiceGroup
+        legend="Soil type"
+        options={SOIL_TYPE_IDS.map((id) => ({ value: id, label: SOIL_TYPES[id].label }))}
+        value={building.soilType ?? SITE_DEFAULTS.soilType}
+        onChange={(soilType) => apply({ soilType: soilType as SoilTypeId })}
+        optionHelp={Object.fromEntries(SOIL_TYPE_IDS.map((id) => [id, SOIL_TYPES[id].description]))}
+      />
+
+      <ChoiceGroup
+        legend="Foundation"
+        options={FOUNDATION_TYPE_IDS.map((id) => ({
+          value: id,
+          label: FOUNDATION_TYPES[id].label,
+        }))}
+        value={building.foundationType ?? SITE_DEFAULTS.foundationType}
+        onChange={(foundationType) => apply({ foundationType: foundationType as FoundationTypeId })}
+        optionHelp={Object.fromEntries(
+          FOUNDATION_TYPE_IDS.map((id) => [id, FOUNDATION_TYPES[id].description]),
+        )}
+      />
+
+      <p className="text-xs text-muted-foreground">
+        Soil and foundation factors are placeholders pending engineer review.
+      </p>
+
       <p className="rounded-app bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
         Total height <span className="font-mono-nums text-foreground">{heightM.toFixed(1)} m</span>{' '}
         · <span className="font-mono-nums text-foreground">{building.floors}</span> floors
@@ -201,7 +239,23 @@ function ChoiceGroup({
           );
         })}
       </div>
-      {help ? <p className="mt-1.5 text-xs text-muted-foreground">{help}</p> : null}
+      {/*
+        ONE caption, never two stacked paragraphs.
+
+        The selected option's definition stays on screen, not only in a hover
+        title. The client's revision asked for it plainly: not everyone knows a
+        tooltip is there, so the moment/braced explanation must be readable
+        without discovering the hover.
+
+        When a group has both an option description and a general note, the
+        option description wins: two lines of grey text under one control read
+        as duplicated copy, which is exactly what the client's "organize the
+        descriptions" revision pointed at. A general note that still matters is
+        stated once for the whole section instead.
+      */}
+      {(optionHelp?.[value] ?? help) ? (
+        <p className="mt-1.5 text-xs text-muted-foreground">{optionHelp?.[value] ?? help}</p>
+      ) : null}
     </fieldset>
   );
 }

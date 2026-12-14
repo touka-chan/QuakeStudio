@@ -140,7 +140,7 @@ describe('accessibility', () => {
     await user.click(screen.getByRole('button', { name: /assumptions/i }));
     const dialog = await screen.findByRole('dialog');
 
-    for (const tab of [/about/i, /assumptions/i, /floor loads/i, /glossary/i]) {
+    for (const tab of [/about/i, /assumptions/i, /floor loads/i, /glossary/i, /formulas/i]) {
       await user.click(within(dialog).getByRole('tab', { name: tab }));
       const results = await audit(dialog);
       expect(describeViolations(results)).toBe('');
@@ -176,6 +176,13 @@ describe('accessibility', () => {
     await user.click(within(dialog).getByRole('tab', { name: /glossary/i }));
     expect(within(dialog).getByRole('searchbox', { name: /search glossary/i })).toBeInTheDocument();
     expect(within(dialog).queryByText('What this is')).not.toBeInTheDocument();
+
+    // Formulas — its own tab, beside the Glossary
+    await user.click(within(dialog).getByRole('tab', { name: /formulas/i }));
+    expect(within(dialog).getByRole('heading', { name: 'Loads and weight' })).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('searchbox', { name: /search glossary/i }),
+    ).not.toBeInTheDocument();
 
     // ...and back again, so the control is not one-way.
     await user.click(within(dialog).getByRole('tab', { name: /about/i }));

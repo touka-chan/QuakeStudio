@@ -1,4 +1,4 @@
-import { MATERIALS, FRAME_TYPES, SOLVER } from '@/config/engineeringAssumptions';
+import { FOUNDATION_TYPES, MATERIALS, FRAME_TYPES, SITE_DEFAULTS, SOLVER } from '@/config/engineeringAssumptions';
 import {
   bareFloorWeightKN,
   floorAreaM2,
@@ -138,16 +138,24 @@ export function fundamentalPeriodS(building: BuildingConfig): number {
 /**
  * Build the full structural model.
  *
- * Frame stiffness is applied as a multiplier AFTER the period has been
- * targeted. That means a braced frame ends up with a shorter period than
- * T₁ = Ct·Hˣ predicts — which is the point (bracing makes a building stiffer),
- * but it also means `Ct` and `x` effectively describe the moment-frame case
- * only. This is flagged as open question 3 in docs/assumptions.md.
+ * Frame and foundation stiffness are applied as multipliers AFTER the period
+ * has been targeted. That means a braced frame ends up with a shorter period
+ * than T₁ = Ct·Hˣ predicts — which is the point (bracing makes a building
+ * stiffer) — and a deeper foundation does the same, by a smaller placeholder
+ * factor. It also means `Ct` and `x` effectively describe the moment-frame,
+ * spread-footing case only. This is flagged as open question 3 in
+ * docs/assumptions.md.
  */
 export function buildModel(building: BuildingConfig): StructuralModel {
   const n = building.floors;
   const material = MATERIALS[building.material];
   const frame = FRAME_TYPES[building.frameType];
+  /*
+   * Foundation stiffness is a PLACEHOLDER multiplier pending engineer review.
+   * Absent means the neutral spread-footing benchmark, so a run saved before
+   * the site fields existed builds exactly the model it was saved with.
+   */
+  const foundation = FOUNDATION_TYPES[building.foundationType ?? SITE_DEFAULTS.foundationType];
 
   const areaM2 = floorAreaM2(building.widthM, building.depthM);
   const loads = normalizeFloorLoads(n, building.floorLoads);
@@ -200,7 +208,9 @@ export function buildModel(building: BuildingConfig): StructuralModel {
   const referenceMassKg = referenceFloorMassKg(areaM2);
   const targetPeriod = fundamentalPeriodS(building);
   const storyStiffness =
-    storyStiffnessForPeriod(referenceMassKg, n, targetPeriod) * frame.stiffnessFactor;
+    storyStiffnessForPeriod(referenceMassKg, n, targetPeriod) *
+    frame.stiffnessFactor *
+    foundation.stiffnessFactor;
 
   const stiffness = buildStiffnessMatrix(n, storyStiffness);
 

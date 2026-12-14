@@ -103,6 +103,7 @@ export function EarthquakeControls() {
           onChange={(seed) => setMotion({ seed })}
           glossary="seed"
           help="Change the number to get a different random shake. The same number always gives the same shake back."
+          editable
         />
       ) : null}
 

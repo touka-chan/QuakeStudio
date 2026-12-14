@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Info } from 'lucide-react';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { GLOSSARY } from '@/config/glossary';
@@ -27,18 +28,16 @@ export function GlossaryTip({ term, children }: { term: GlossaryTerm; children?:
 /**
  * The shared info affordance behind every glossary marker in the app.
  *
- * The visible circle is 14px. The button around it is 44px, which is what you
- * can actually hit. The responsive audit measured these at 14x14 beside every
- * slider label - about half a fingertip's contact patch. WCAG 2.5.8 asks for
- * 24px; 44 is comfortable in practice.
+ * The visible icon is the standard circled "i" (14px). The button around it is
+ * 44px, which is what you can actually hit. The responsive audit measured these
+ * at 14x14 beside every slider label - about half a fingertip's contact patch.
+ * WCAG 2.5.8 asks for 24px; 44 is comfortable in practice.
  *
  * Three details that each cost a mistake to find:
  *
- * The inner span carries the visible circle, so the LOOK is unchanged. An
- * earlier attempt widened the hit area with a transparent `::after` instead,
- * which does work - but `getBoundingClientRect` still reports the 14px box, so
- * the audit could not see the fix and could not tell whether it had swallowed
- * part of the slider below. A real box measures honestly.
+ * The icon is drawn with the lucide `Info` glyph rather than a letter "i" in a
+ * bordered circle. The letter version read as an off-centre "l" at 14px; the
+ * glyph is the shape users already recognise from the rest of the interface.
  *
  * `-my-[14px]` hands the bleed back to the layout, so a label row does not grow
  * by 28px just because its help icon became reachable.
@@ -47,19 +46,23 @@ export function GlossaryTip({ term, children }: { term: GlossaryTerm; children?:
  * three times. One implementation means the target size cannot drift apart
  * between them.
  */
-function InfoTrigger({ label, children }: { label: string; children: ReactNode }) {
+function InfoTrigger({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Extra classes for the trigger, e.g. to pull it to a card's corner. */
+  className?: string;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger
-        className="group -my-[14px] relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+        className={`-my-[14px] relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 ${className ?? ''}`}
         aria-label={label}
       >
-        <span
-          aria-hidden="true"
-          className="grid size-3.5 place-items-center rounded-full border border-line text-[9px] leading-none text-muted-foreground group-hover:bg-surface-2"
-        >
-          i
-        </span>
+        <Info aria-hidden="true" className="size-3.5" />
       </TooltipTrigger>
       <TooltipContent className="max-w-xs text-xs">{children}</TooltipContent>
     </Tooltip>
@@ -106,6 +109,19 @@ export function TermTip({ term, help }: { term?: GlossaryTerm; help?: string }) 
 }
 
 /** An info icon that reveals a longer explanation on hover or focus. */
-export function InfoTip({ children, label }: { children: ReactNode; label?: string }) {
-  return <InfoTrigger label={label ?? 'More information'}>{children}</InfoTrigger>;
+export function InfoTip({
+  children,
+  label,
+  className,
+}: {
+  children: ReactNode;
+  label?: string;
+  /** Extra classes for the trigger, e.g. `-me-3` inside a padded card. */
+  className?: string;
+}) {
+  return (
+    <InfoTrigger label={label ?? 'More information'} className={className}>
+      {children}
+    </InfoTrigger>
+  );
 }

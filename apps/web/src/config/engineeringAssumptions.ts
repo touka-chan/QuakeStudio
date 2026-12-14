@@ -371,6 +371,110 @@ export const GROUND_MOTION_PRESETS: Record<
 };
 
 // ===========================================================================
+// 5b. SITE: SOIL, FOUNDATION, FAULT DISTANCE, MAGNITUDE
+// ===========================================================================
+
+/*
+ * SITE FACTORS
+ *
+ * The civil-engineering consultation named soil type, foundation type, fault
+ * distance and earthquake magnitude as relevant to real assessment. The
+ * client's revision asks for them in the interface, and notes that the
+ * engineering adviser approved adding them on 7 October 2026.
+ *
+ * WHAT IS IMPLEMENTED, AND WHAT IS NOT
+ *
+ *   • Soil type multiplies the shaking the building receives.
+ *   • Foundation type multiplies the story stiffness.
+ *   • Fault distance and magnitude estimate a shaking strength the user can
+ *     apply to the strength control. They never change the simulation
+ *     silently.
+ *
+ * ⚠️  EVERY FACTOR BELOW IS A PLACEHOLDER PENDING ENGINEER REVIEW. They are
+ * simple, monotonic stand-ins so the inputs visibly do something while the
+ * adviser's real values are awaited. The app says so wherever they appear.
+ */
+
+export const SOIL_TYPE_IDS = ['rock', 'stiff', 'soft'] as const;
+export type SoilTypeId = (typeof SOIL_TYPE_IDS)[number];
+
+export const FOUNDATION_TYPE_IDS = ['spread', 'mat', 'pile'] as const;
+export type FoundationTypeId = (typeof FOUNDATION_TYPE_IDS)[number];
+
+export type SoilAssumption = {
+  readonly label: string;
+  readonly description: string;
+  /** Multiplier on the ground shaking reaching the building. */
+  readonly shakingFactor: number;
+};
+
+export const SOIL_TYPES: Record<SoilTypeId, SoilAssumption> = {
+  rock: {
+    label: 'Rock',
+    description: 'Hard ground. Shaking reaches the building almost unchanged.',
+    shakingFactor: 1.0, // PLACEHOLDER – needs engineer review
+  },
+  stiff: {
+    label: 'Stiff soil',
+    description: 'Firm soil over rock. Slightly stronger shaking than on rock.',
+    shakingFactor: 1.15, // PLACEHOLDER – needs engineer review
+  },
+  soft: {
+    label: 'Soft soil',
+    description: 'Loose or soft ground. Shaking is amplified, especially for slower buildings.',
+    shakingFactor: 1.35, // PLACEHOLDER – needs engineer review
+  },
+};
+
+export type FoundationAssumption = {
+  readonly label: string;
+  readonly description: string;
+  /** Multiplier on story stiffness relative to spread footings. */
+  readonly stiffnessFactor: number;
+};
+
+export const FOUNDATION_TYPES: Record<FoundationTypeId, FoundationAssumption> = {
+  spread: {
+    label: 'Spread footings',
+    description: 'Separate footings under each column. The flexible benchmark.',
+    stiffnessFactor: 1.0, // PLACEHOLDER – needs engineer review
+  },
+  mat: {
+    label: 'Mat foundation',
+    description: 'One thick slab under the whole building. Distributes load more evenly.',
+    stiffnessFactor: 1.05, // PLACEHOLDER – needs engineer review
+  },
+  pile: {
+    label: 'Pile foundation',
+    description: 'Deep piles reaching stronger ground. The stiffest base assumed here.',
+    stiffnessFactor: 1.1, // PLACEHOLDER – needs engineer review
+  },
+};
+
+export const SITE_DEFAULTS = {
+  soilType: 'rock' as SoilTypeId,
+  foundationType: 'spread' as FoundationTypeId,
+  faultDistanceKm: 10,
+  magnitude: 6,
+};
+
+export const FAULT_DISTANCE_KM: RangeAssumption = { min: 0, max: 200, step: 1, default: 10 };
+export const MAGNITUDE: RangeAssumption = { min: 3, max: 9, step: 0.1, default: 6 };
+
+/**
+ * A rough shaking strength from magnitude and distance, in g.
+ *
+ * PLACEHOLDER attenuation: it only needs to fall with distance and rise with
+ * magnitude. The engineering adviser has not supplied a relation, so this is
+ * offered as an estimate the user may apply, never as a silent override of the
+ * strength control.
+ */
+export function estimatePgaG(magnitude: number, faultDistanceKm: number): number {
+  const estimate = (0.02 * 10 ** (0.5 * magnitude)) / (Math.max(0, faultDistanceKm) + 10) ** 1.2;
+  return Math.min(GROUND_MOTION.pgaG.max, Math.max(GROUND_MOTION.pgaG.min, estimate));
+}
+
+// ===========================================================================
 // 6. VIEWPORT
 // ===========================================================================
 

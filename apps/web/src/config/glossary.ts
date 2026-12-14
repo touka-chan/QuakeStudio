@@ -71,6 +71,34 @@ const BASELINE_GLOSSARY: readonly GlossaryEntryContent[] = [
     'seed',
     'A number that makes random shaking repeatable, so the same shake comes back every time.',
   ),
+  entry(
+    'dead load',
+    'The permanent weight of a floor: the slab itself, finishes, ceilings and fixed services.',
+  ),
+  entry(
+    'live load',
+    'The movable weight on a floor: people, furniture, parked cars and stored goods.',
+  ),
+  entry(
+    'ψ',
+    'Psi, the live-load participation factor: the share of each floor’s live load counted as earthquake weight. The default is 25%.',
+  ),
+  entry(
+    'soil type',
+    'How firm the ground under the building is. Soft soil amplifies shaking; rock barely changes it.',
+  ),
+  entry(
+    'foundation',
+    'The part of the building that meets the ground and spreads its weight into it.',
+  ),
+  entry(
+    'fault distance',
+    'How far the building is from the nearest fault that can produce an earthquake.',
+  ),
+  entry(
+    'magnitude',
+    'A measure of the energy an earthquake releases. Each whole number is about 32 times more energy.',
+  ),
 ];
 
 const saved = readStoredContent()?.glossary;
@@ -79,9 +107,19 @@ const parsed = glossaryEntrySchema.array().max(200).safeParse(saved);
 export const GLOSSARY_ENTRIES: readonly GlossaryEntryContent[] =
   parsed.success && parsed.data.length > 0 ? parsed.data : BASELINE_GLOSSARY;
 
-export const GLOSSARY: Record<string, string> = Object.fromEntries(
-  GLOSSARY_ENTRIES.map((item) => [item.term, item.definition]),
-);
+export const GLOSSARY: Record<string, string> = {
+  /*
+   * Defaults first, saved entries on top.
+   *
+   * This used to be the saved list ALONE whenever one existed, so a term added
+   * in a later release never appeared for anyone with an older saved document
+   * — ψ showed as "ψ — " with no definition. The copy system already merges
+   * defaults with saved overrides; the glossary now follows the same rule.
+   * A saved entry still wins when it redefines a term.
+   */
+  ...Object.fromEntries(BASELINE_GLOSSARY.map((item) => [item.term, item.definition])),
+  ...Object.fromEntries(GLOSSARY_ENTRIES.map((item) => [item.term, item.definition])),
+};
 
 /** Wording shared by the disclaimer surfaces. Re-exported for convenience. */
 export const DISCLAIMERS = {

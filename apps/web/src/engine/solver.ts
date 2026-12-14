@@ -1,4 +1,4 @@
-import { SOLVER } from '@/config/engineeringAssumptions';
+import { SITE_DEFAULTS, SOIL_TYPES, SOLVER } from '@/config/engineeringAssumptions';
 import type { BuildingConfig, GroundMotionConfig, SimulationResult } from '@/types';
 import { effectiveStiffness, buildModel, type StructuralModel } from './buildingModel';
 import { generateGroundMotion } from './groundMotion';
@@ -35,6 +35,23 @@ export function simulate(building: BuildingConfig, motion: GroundMotionConfig): 
   const dt = motion.dt;
   const model = buildModel(building);
   const ground = generateGroundMotion(motion);
+
+  /*
+   * Site amplification, applied to the ground motion the building feels.
+   *
+   * Soil belongs to the building's site, so in comparison mode each building
+   * can feel the same earthquake differently. The factor is a PLACEHOLDER
+   * pending engineer review; a soil type that is absent means rock, the
+   * neutral default, so an old saved run replays exactly as recorded. The
+   * stored groundAccel is the amplified record, because that is what was
+   * actually fed to the building.
+   */
+  const soil = SOIL_TYPES[building.soilType ?? SITE_DEFAULTS.soilType];
+  if (soil.shakingFactor !== 1) {
+    for (let i = 0; i < ground.accel.length; i++) {
+      ground.accel[i] = ground.accel[i]! * soil.shakingFactor;
+    }
+  }
 
   const n = model.floors;
   const steps = ground.time.length;

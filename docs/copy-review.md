@@ -136,9 +136,10 @@ template". Students first.
   Kept in both themes; it is the only place the ground direction is named.
 - **"Comparison"** as the placeholder heading when comparison is off, rather than
   hiding the section. An empty heading teaches that the feature exists.
-- **Phase 7 site controls** are shown but disabled, with the reason stated
-  inline. A hidden control is a mystery; a disabled one with a reason is a
-  decision the client can revisit.
+- **Site & ground** is a live section now. The old note said these controls
+  were shown but disabled; soil and foundation now sit on the Building tab and
+  fault distance with magnitude sit under the earthquake controls, with every
+  factor labelled as a placeholder pending review.
 
 ---
 

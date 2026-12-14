@@ -43,6 +43,9 @@ there and the app follows.
 | 10.1 | Building series colours (A–D) | `#0072B2` / `#C46A00` / `#3D8B00` / `#9B5DE5` | ☐ | **Changed from the client spec** — the amber `#E69F00` scored 2.25:1 on the light surface, below the 3:1 non-text minimum. All four now clear 3:1 on both surfaces and sit at least 45° apart in hue — §8a |
 | 11.1 | Comparison change column | `% change from A` | ☐ | Product decision — §8a |
 | 12.1 | localStorage fallback may thin history | thinned, peaks exact | ☐ | **Acceptable? — §8a**, and Group 4 of the review packet |
+| 13.1 | Soil shaking multiplier | rock 1.0×, stiff 1.15×, soft 1.35× | ☐ | **Placeholder** — the client's revision notes the adviser approved adding the inputs (7 Oct 2026); the factors themselves still need the adviser's values — §5c |
+| 13.2 | Foundation stiffness multiplier | spread 1.0×, mat 1.05×, pile 1.1× | ☐ | **Placeholder** — same revision, same review need as 13.1 — §5c |
+| 13.3 | Magnitude–distance shaking estimate | `0.02·10^(0.5M)/(R+10)^1.2` g | ☐ | **Placeholder attenuation** — only suggests a strength the user may apply; it never changes the motion silently — §5c |
 
 ---
 
@@ -94,9 +97,9 @@ response, which is the right trade for a short educational run.
 Each of these is a deliberate MVP boundary, not an oversight:
 
 - No torsion, no two-direction motion
-- No soil–structure interaction (Phase 7, pending approval)
+- Site effects are a single placeholder amplification factor per soil type, not soil–structure interaction
 - No nonlinear behaviour — the model stays elastic at any displacement
-- No foundation flexibility; the base is fixed
+- No foundation flexibility; the base stays fixed, with a placeholder stiffness multiplier by foundation type
 - No vertical motion
 
 ---
@@ -218,6 +221,43 @@ errors, so the flag is amber and informative. The map lives in
 `INCOMPATIBLE_USES` and is exported to the reference constants so any future
 review tooling reads the same list. What the adviser should confirm is whether
 more pairs belong here (and whether storage on light-gauge steel should join).
+
+---
+
+## 5c. Site factors — soil, foundation, fault distance, magnitude
+
+The civil-engineering consultation named these as relevant to real assessment,
+and the client's revision asks for them in the interface. The revision also
+records that the adviser approved adding them at a meeting on 7 October 2026.
+Approval to ADD them is not the same as approved VALUES: every factor below is
+a placeholder and is listed for review in §1 (rows 13.1–13.3).
+
+What each one does:
+
+| Input | Where | What it does in the model |
+|---|---|---|
+| Soil type | Building tab | Multiplies the ground motion the building feels (`a_eff = a_g · S_soil`). |
+| Foundation | Building tab | Multiplies the calibrated story stiffness (`k = k_cal · f_frame · f_foundation`). |
+| Fault distance | Site & ground | With magnitude, only produces an estimate of shaking strength. |
+| Magnitude | Site & ground | Recorded with the run; feeds the same estimate. |
+
+Fault distance and magnitude **never change the motion silently**. The app
+shows the estimate and offers a button to apply it to the strength slider; the
+slider remains the one input the solver reads. That is deliberate: the
+attenuation relation is invented placeholder math, and an invented number must
+not look like a computed result.
+
+Backwards compatibility: all four fields are optional on the stored records.
+Absent means the neutral default (rock, spread footings), so a run saved before
+the fields existed replays exactly as recorded.
+
+Open questions for the adviser:
+
+1. What are the real site factors per soil type (and are three classes enough)?
+2. What should foundation type change — stiffness, damping, or base fixity?
+3. Is a magnitude–distance attenuation relation wanted at all, and if so,
+   which one? If not, the two inputs should be removed rather than left as a
+   suggestion.
 
 ---
 

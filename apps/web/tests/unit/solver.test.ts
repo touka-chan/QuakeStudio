@@ -151,6 +151,27 @@ describe('simulate — physics sanity', () => {
     expect(braced.maxDisp).toBeLessThan(moment.maxDisp);
   });
 
+  it('amplifies the shaking on soft soil but not on rock', () => {
+    /*
+     * Site amplification is a placeholder factor, but it must be applied where
+     * it says it is: to the ground motion the building feels. Rock is the
+     * neutral default, so an absent soil type and rock must agree exactly.
+     */
+    const absent = simulate(BUILDING, MOTION);
+    const rock = simulate({ ...BUILDING, soilType: 'rock' }, MOTION);
+    const soft = simulate({ ...BUILDING, soilType: 'soft' }, MOTION);
+
+    const peak = (values: number[]) => Math.max(...values.map(Math.abs));
+    expect(peak(rock.groundAccel)).toBeCloseTo(peak(absent.groundAccel), 9);
+    expect(peak(soft.groundAccel)).toBeGreaterThan(peak(rock.groundAccel));
+  });
+
+  it('a stiffer foundation shortens the period', () => {
+    const spread = simulate({ ...BUILDING, foundationType: 'spread' }, MOTION);
+    const pile = simulate({ ...BUILDING, foundationType: 'pile' }, MOTION);
+    expect(pile.periodsS[0]!).toBeLessThan(spread.periodsS[0]!);
+  });
+
   it('a taller building sways more', () => {
     const short = simulate({ ...BUILDING, floors: 3 }, MOTION);
     const tall = simulate({ ...BUILDING, floors: 15 }, MOTION);

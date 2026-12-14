@@ -15,9 +15,11 @@ Validation is load-bearing for imports rather than decorative: `lib/runJson.ts`
 refuses a whole file before writing anything, because a half-imported set of
 runs is worse than a rejected one. See `src/storage/README.md`.
 
-Phase 7 reserves optional fields on `BuildingConfig` — `soilType`,
-`foundationType`, `faultDistanceKm` — so site factors can be added **without
-rewriting the data model**. Keep them optional and unused until approved.
+`BuildingConfig` now carries the site factors the client's revision asked for:
+`soilType`, `foundationType` and `faultDistanceKm` are optional, and absent
+means the neutral default so old runs still parse. `GroundMotionConfig` carries
+an optional `magnitude`. Every factor they feed is a placeholder pending
+engineer review; see `docs/assumptions.md` §5c.
 
 `SimulationResult.floorDisp` is indexed `[floor][time]`. Both the 3D animation
 and the charts read from this one array; there is no second copy.

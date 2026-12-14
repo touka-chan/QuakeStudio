@@ -152,8 +152,9 @@ export function WeightSummary({
                     style={{ width: `${fullWidth}%`, backgroundColor: 'var(--load-dead)' }}
                   />
                 </span>
-                <span className="font-mono-nums w-16 shrink-0 text-right text-xs">
+                <span className="font-mono-nums w-20 shrink-0 text-right text-xs">
                   {formatGrouped(weight)}
+                  <span className="ml-1 text-[10px] text-muted-foreground">kN</span>
                 </span>
               </li>
             );
@@ -269,8 +270,9 @@ export function WeightSummary({
                   />
                 </span>
               </span>
-              <span className="font-mono-nums w-16 shrink-0 text-right text-xs">
+              <span className="font-mono-nums w-20 shrink-0 text-right text-xs">
                 {formatGrouped(weight)}
+                <span className="ml-1 text-[10px] text-muted-foreground">kN</span>
               </span>
             </li>
           );

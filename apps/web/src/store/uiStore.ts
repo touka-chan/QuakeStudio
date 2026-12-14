@@ -18,7 +18,7 @@ import { FEATURES } from '@/content/branding';
    a single number.
    ========================================================================= */
 
-export type AssumptionsTab = 'about' | 'assumptions' | 'loads' | 'glossary';
+export type AssumptionsTab = 'about' | 'assumptions' | 'loads' | 'glossary' | 'formulas';
 
 type UiState = {
   assumptionsOpen: boolean;

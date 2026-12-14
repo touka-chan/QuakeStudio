@@ -3,6 +3,7 @@ import { Download, Trash2, Upload } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
+  Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -61,6 +62,15 @@ export function SaveLoadDialog({
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
+  /**
+   * The run waiting for a delete confirmation, or null.
+   *
+   * Deleting a saved run is irreversible and the trash icon sits right beside
+   * Load, so the client asked for a confirmation. It floats over the dialog
+   * rather than replacing the row inline: the row keeps its shape, and the
+   * question gets the whole width instead of squeezing into the action column.
+   */
+  const [deleteTarget, setDeleteTarget] = useState<RunSummary | null>(null);
 
   const storage = getRunStorage();
 
@@ -88,6 +98,7 @@ export function SaveLoadDialog({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    setDeleteTarget(null);
 
     storage
       .listRuns()
@@ -186,7 +197,6 @@ export function SaveLoadDialog({
       setBusy(false);
     }
   };
-
   const exportAll = async () => {
     setBusy(true);
     try {
@@ -281,7 +291,7 @@ export function SaveLoadDialog({
                       <Button
                         size="icon"
                         variant="ghost"
-                        onClick={() => remove(run.id)}
+                        onClick={() => setDeleteTarget(run)}
                         aria-label={`Delete ${run.name}`}
                       >
                         <Trash2 aria-hidden="true" />
@@ -342,6 +352,44 @@ export function SaveLoadDialog({
           Close
         </Button>
       </DialogFooter>
+
+      {/*
+        The delete confirmation floats above this dialog. It is a second Radix
+        dialog rather than an inline row so the question is not squeezed into
+        the action column, and so Cancel/Delete are the only two things that
+        can be pressed while it is open.
+      */}
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-sm" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Delete this run?</DialogTitle>
+            <DialogDescription>
+              “{deleteTarget?.name}” will be removed from this browser. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                if (!deleteTarget) return;
+                void remove(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DialogContent>
   );
 }

@@ -1,13 +1,22 @@
 import {
+  FAULT_DISTANCE_KM,
+  FOUNDATION_TYPES,
   FRAME_TYPES,
   GEOMETRY,
   GROUND_MOTION,
   LOAD_ASSUMPTIONS,
+  MAGNITUDE,
   MATERIALS,
   OCCUPANCY_IDS,
+  SOIL_TYPES,
   SOLVER,
+  estimatePgaG,
+  type FoundationAssumption,
+  type FoundationTypeId,
   type FrameTypeId,
   type MaterialId,
+  type SoilAssumption,
+  type SoilTypeId,
 } from '@/config/engineeringAssumptions';
 import { readStoredContent } from '@/content/storage';
 
@@ -36,7 +45,13 @@ export type AssumptionRow = {
   readonly id: string;
   /** Group heading in the UI. */
   readonly group:
-    'Materials' | 'Frame types' | 'Floor loads' | 'Geometry' | 'Solver' | 'Ground motion';
+    | 'Materials'
+    | 'Frame types'
+    | 'Floor loads'
+    | 'Geometry'
+    | 'Solver'
+    | 'Ground motion'
+    | 'Site factors';
   readonly label: string;
   /** Already formatted for display, including the unit. */
   readonly value: string;
@@ -344,6 +359,59 @@ function motionRows(): AssumptionRow[] {
   ];
 }
 
+/* ------------------------------------------------------------- site factors */
+
+/**
+ * Soil, foundation and the magnitude–distance estimate, read from the same
+ * config the engine uses. These were added for the client's site-factor
+ * revision; every factor is a placeholder until the engineering adviser
+ * supplies the real values, so they are listed here like any other assumption.
+ */
+function siteRows(): AssumptionRow[] {
+  const rows: AssumptionRow[] = [];
+
+  for (const [id, soil] of Object.entries(SOIL_TYPES) as Array<[SoilTypeId, SoilAssumption]>) {
+    rows.push({
+      id: `site-soil-${id}`,
+      group: 'Site factors',
+      label: `${soil.label} — shaking multiplier`,
+      value: `${num(soil.shakingFactor, 2)}×`,
+      raw: soil.shakingFactor,
+      units: '× rock',
+      note: 'Multiplies the ground motion the building feels. Placeholder until the adviser supplies site factors.',
+      placeholder: true,
+    });
+  }
+
+  for (const [id, foundation] of Object.entries(FOUNDATION_TYPES) as Array<
+    [FoundationTypeId, FoundationAssumption]
+  >) {
+    rows.push({
+      id: `site-foundation-${id}`,
+      group: 'Site factors',
+      label: `${foundation.label} — stiffness multiplier`,
+      value: `${num(foundation.stiffnessFactor, 2)}×`,
+      raw: foundation.stiffnessFactor,
+      units: '× spread footings',
+      note: 'Applied to story stiffness after the target period is set, like the frame-type multiplier.',
+      placeholder: true,
+    });
+  }
+
+  rows.push({
+    id: 'site-attenuation',
+    group: 'Site factors',
+    label: 'Magnitude–distance estimate',
+    value: num(estimatePgaG(MAGNITUDE.default, FAULT_DISTANCE_KM.default), 2),
+    raw: estimatePgaG(MAGNITUDE.default, FAULT_DISTANCE_KM.default),
+    units: 'g at the defaults',
+    note: 'A rough shaking strength offered to the user to apply; it never changes the motion silently. Placeholder relation pending engineer review.',
+    placeholder: true,
+  });
+
+  return rows;
+}
+
 /* ------------------------------------------------------------------- export */
 
 /** Every assumption the model uses, grouped and ready to render. */
@@ -354,6 +422,7 @@ export const BASE_ASSUMPTIONS: readonly AssumptionRow[] = [
   ...geometryRows(),
   ...solverRows(),
   ...motionRows(),
+  ...siteRows(),
 ];
 
 export const ASSUMPTION_GROUPS = [
@@ -363,6 +432,7 @@ export const ASSUMPTION_GROUPS = [
   'Geometry',
   'Solver',
   'Ground motion',
+  'Site factors',
 ] as const;
 
 const storedAssumptionReview = readStoredContent()?.assumptionReview;

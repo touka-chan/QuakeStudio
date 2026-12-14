@@ -241,6 +241,14 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       return;
     }
     set({ motion: next, displayMotion: next });
+    /*
+     * Magnitude only feeds the shaking ESTIMATE shown in the UI; the solver
+     * never reads it. Re-solving on it would be a wasted run that returns an
+     * identical result, so a patch that touches nothing else does not solve.
+     * Every other motion field does change the result.
+     */
+    const affectsSolve = Object.keys(patch).some((key) => key !== 'magnitude');
+    if (!affectsSolve) return;
     // The earthquake is shared by every building, so they are all re-solved
     // together.
     resolve(get().building, get().extras(), next);

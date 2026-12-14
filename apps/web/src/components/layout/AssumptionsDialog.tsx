@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { GlossaryIcon } from '@/components/controls/Glossary';
 import {
   DialogContent,
   DialogDescription,
@@ -26,6 +27,7 @@ import {
   OCCUPANCY_IDS,
 } from '@/config/engineeringAssumptions';
 import { GLOSSARY } from '@/config/glossary';
+import { FORMULA_GROUPS, FORMULAS, FormulaLine } from '@/config/formulas';
 import { useUiStore, type AssumptionsTab } from '@/store/uiStore';
 import { APP_VERSION } from '@/types';
 
@@ -97,11 +99,12 @@ export function AssumptionsDialog() {
         onValueChange={(value) => setTab(value as AssumptionsTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="about">About</TabsTrigger>
           <TabsTrigger value="assumptions">Assumptions</TabsTrigger>
           <TabsTrigger value="loads">Floor loads</TabsTrigger>
           <TabsTrigger value="glossary">Glossary</TabsTrigger>
+          <TabsTrigger value="formulas">Formulas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="about" className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -132,8 +135,10 @@ export function AssumptionsDialog() {
                   </li>
                   <li>
                     <strong className="text-foreground">They are not validated engineering.</strong>{' '}
-                    Every coefficient is a placeholder. An engineer has not reviewed them yet, and
-                    this tool has not been compared against a real building.
+                    Every coefficient is a placeholder, and this tool has not been compared against
+                    a real building. Which values an engineer has already reviewed is tracked value
+                    by value on the Assumptions tab, so this page never claims more or less than
+                    that list does.
                   </li>
                   <li>
                     <strong className="text-foreground">
@@ -160,7 +165,10 @@ export function AssumptionsDialog() {
                   live load, times the floor area; stiffness is calibrated from a reference building
                   so every configuration reaches a target natural period from a standard formula.
                   Changing a load therefore changes the weight, but not the frame&apos;s stiffness.
-                  The earthquake shakes the ground, and the floors follow with their own lag. The
+                  The earthquake shakes the ground, and the floors follow with their own lag. Soil
+                  type scales the shaking that reaches the building and foundation type scales the
+                  stiffness; both are single placeholder factors pending engineering review, and
+                  fault distance with magnitude only estimates a shaking strength you may apply. The
                   equations are integrated forward in time with Newmark-β at a fixed 0.01 s step.
                 </p>
               </section>
@@ -168,9 +176,10 @@ export function AssumptionsDialog() {
               <section className="space-y-1.5">
                 <h3 className="font-semibold">What is deliberately missing</h3>
                 <p className="text-muted-foreground">
-                  One horizontal direction, linear-elastic response, no torsion, no soil
-                  interaction, and synthetic rather than recorded ground motion. These are scope
-                  decisions for an MVP, not oversights.
+                  One horizontal direction, linear-elastic response, no torsion, and synthetic
+                  rather than recorded ground motion. Site effects are a single placeholder
+                  amplification factor per soil type, not full soil–structure interaction. These are
+                  scope decisions for a prototype, not oversights.
                 </p>
               </section>
 
@@ -195,6 +204,10 @@ export function AssumptionsDialog() {
 
         <TabsContent value="glossary" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <GlossaryTab />
+        </TabsContent>
+
+        <TabsContent value="formulas" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <FormulasTab />
         </TabsContent>
       </Tabs>
 
@@ -369,20 +382,49 @@ function FloorLoadsTab() {
 
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-3 text-sm">
-      <p className="text-muted-foreground">
-        Each floor carries a dead load — the floor itself, finishes and fixed services — and a live
-        load from the people and movable things on it. Only part of the live load is counted as
-        weight that the earthquake has to move.
-      </p>
+      {/*
+        Dead load and live load are defined separately, not in one sentence.
+        The client's revision asked for this explicitly: the two ideas were
+        running together in a single paragraph and readers were mixing them up.
+        Each definition keeps its own info marker as well.
+      */}
+      <dl className="space-y-2">
+        <div className="rounded-app border border-line px-3 py-2">
+          <dt className="flex items-center gap-1.5 text-sm font-medium">
+            Dead load
+            <GlossaryIcon term="dead load" />
+          </dt>
+          <dd className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            The permanent weight of a floor: the slab itself, finishes, ceilings and fixed services.
+            It always counts in full as earthquake weight.
+          </dd>
+        </div>
+        <div className="rounded-app border border-line px-3 py-2">
+          <dt className="flex items-center gap-1.5 text-sm font-medium">
+            Live load
+            <GlossaryIcon term="live load" />
+          </dt>
+          <dd className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            The movable weight on a floor: people, furniture, parked cars and stored goods. Only
+            part of it is counted as weight that the earthquake has to move.
+          </dd>
+        </div>
+      </dl>
 
       <div className="space-y-1 rounded-app border border-line bg-surface-2 px-3 py-2.5 font-mono text-xs">
         <p>W_i = (dead + ψ × live) × A</p>
         <p>m_i = W_i × 1000 / g</p>
       </div>
 
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        <span className="font-medium text-foreground">ψ</span> (psi) is the live-load participation
+        factor: the share of each floor&apos;s live load counted as earthquake weight. The rest of
+        the live load is on the floor but is not counted.
+      </p>
+
       <dl className="grid grid-cols-3 gap-2">
         <div className="rounded-app border border-line px-3 py-2">
-          <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">
+          <dt className="flex items-center gap-1 text-[11px] tracking-wide text-muted-foreground uppercase">
             Dead load default
           </dt>
           <dd className="font-mono-nums mt-0.5 text-base font-semibold">
@@ -391,7 +433,10 @@ function FloorLoadsTab() {
           </dd>
         </div>
         <div className="rounded-app border border-line px-3 py-2">
-          <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">ψ default</dt>
+          <dt className="flex items-center gap-1 text-[11px] tracking-wide text-muted-foreground uppercase">
+            ψ default
+            <GlossaryIcon term="ψ" />
+          </dt>
           <dd className="font-mono-nums mt-0.5 text-base font-semibold">
             {Math.round(LOAD_ASSUMPTIONS.liveLoadParticipation * 100)}
             <span className="ml-1 text-xs font-normal text-muted-foreground">% of live</span>
@@ -522,6 +567,55 @@ function GlossaryTab() {
       <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
         {entries.length} of {Object.keys(GLOSSARY).length} terms
       </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+
+/**
+ * The compilation of formulas, on its own tab beside the Glossary.
+ *
+ * The client asked for this explicitly: the formulas used for interstory
+ * drift, displacement and the rest, each with a one-sentence definition, drawn
+ * properly instead of as text like `m_i = W_i · 1000 / g`, so a statistician
+ * can verify the math and a civil engineer can review it. Every entry names its
+ * symbols too, which is what makes it reviewable rather than merely readable.
+ */
+function FormulasTab() {
+  return (
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-3 text-sm">
+      <p className="text-muted-foreground">
+        Every formula the simulation uses, with what each symbol means and one sentence on what it
+        does.
+      </p>
+
+      {FORMULA_GROUPS.map((group) => {
+        const groupFormulas = FORMULAS.filter((formula) => formula.group === group);
+        if (groupFormulas.length === 0) return null;
+
+        return (
+          <section key={group} aria-labelledby={`formulas-${group}`}>
+            <h3 id={`formulas-${group}`} className="mb-1.5 text-sm font-semibold">
+              {group}
+            </h3>
+            <dl className="space-y-2">
+              {groupFormulas.map((formula) => (
+                <div key={formula.id} className="rounded-app border border-line px-3 py-2">
+                  <dt className="text-sm font-medium">{formula.name}</dt>
+                  <dd className="mt-1 text-sm text-muted-foreground">
+                    <div className="overflow-x-auto rounded-app bg-surface-2 px-2.5 py-2">
+                      <FormulaLine formula={formula} />
+                    </div>
+                    <p className="mt-1 text-[11px]">{formula.symbols}</p>
+                    <p className="mt-1.5">{formula.definition}</p>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        );
+      })}
     </div>
   );
 }

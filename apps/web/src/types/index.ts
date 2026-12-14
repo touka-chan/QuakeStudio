@@ -1,10 +1,14 @@
 import { z } from 'zod';
 
 import {
+  FAULT_DISTANCE_KM,
+  FOUNDATION_TYPE_IDS,
   GEOMETRY,
   GROUND_MOTION,
   LOAD_ASSUMPTIONS,
+  MAGNITUDE,
   OCCUPANCY_IDS,
+  SOIL_TYPE_IDS,
   SOLVER,
   type FrameTypeId,
   type GroundMotionPresetId,
@@ -111,6 +115,15 @@ const buildingConfigBaseSchema = z.object({
    * bare structure by material — see `config/floorLoads.ts`.
    */
   loadsEnabled: z.boolean().optional(),
+  /*
+   * Site factors. Optional so a saved run written before them still parses,
+   * and absent means the neutral default (rock, spread footings). The UI reads
+   * them through SITE_DEFAULTS; the schema does not invent a value, so an old
+   * run keeps exactly the response it was saved with.
+   */
+  soilType: z.enum(SOIL_TYPE_IDS).optional(),
+  foundationType: z.enum(FOUNDATION_TYPE_IDS).optional(),
+  faultDistanceKm: z.number().min(FAULT_DISTANCE_KM.min).max(FAULT_DISTANCE_KM.max).optional(),
 });
 
 export const buildingConfigSchema = buildingConfigBaseSchema.transform((value) => ({
@@ -137,6 +150,12 @@ export const groundMotionConfigSchema = z.object({
   durationS: z.number().min(SOLVER.minDurationS).max(SOLVER.maxDurationS),
   dt: z.number().positive(),
   seed: z.number().int().optional(),
+  /**
+   * Earthquake magnitude. With fault distance it only produces an ESTIMATE
+   * the user may apply to the strength control; it never changes the motion
+   * silently. Optional so old runs parse unchanged.
+   */
+  magnitude: z.number().min(MAGNITUDE.min).max(MAGNITUDE.max).optional(),
 });
 
 export type GroundMotionConfig = z.infer<typeof groundMotionConfigSchema>;
@@ -202,17 +221,14 @@ export type RunSummary = Pick<RunRecord, 'id' | 'createdAt' | 'appVersion'> & {
   maxDriftRatio: number;
 };
 
-/* ---------------------------------------------------- Phase 7 (reserved) ---
-   These fields are declared now, optional and unused, so site factors can be
-   added later without reshaping stored run records. Do NOT read them in the
-   UI until the client and the engineering adviser approve the formula.
+/* ----------------------------------------------------------- Site factors --
+   Soil, foundation and fault distance are carried on BuildingConfig (added
+   with the client's site-factor revision). Kept as a named group because the
+   building panel, the assumptions page and the engine all reach for them
+   together. Every factor they feed is a PLACEHOLDER pending engineer review.
    ------------------------------------------------------------------------- */
 
-export type SiteFactors = {
-  soilType?: string;
-  foundationType?: string;
-  faultDistanceKm?: number;
-};
+export type SiteFactors = Pick<BuildingConfig, 'soilType' | 'foundationType' | 'faultDistanceKm'>;
 
 /* ------------------------------------------------------- Friendly errors -- */
 

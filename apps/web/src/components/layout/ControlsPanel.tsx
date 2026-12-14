@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { BuildingControls } from '@/components/controls/BuildingControls';
 import { EarthquakeControls } from '@/components/controls/EarthquakeControls';
 import { FloorLoadsControls } from '@/components/controls/FloorLoadsControls';
+import { SiteGroundControls } from '@/components/controls/SiteGroundControls';
 import { TemplatePicker } from '@/components/controls/TemplatePicker';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -26,16 +27,17 @@ import { describeBuilding } from '@/lib/describeBuilding';
    -------------------------------------------------------------------------
    Three tabs, because the panel now has three jobs:
 
-     Building        shape, material and frame
+     Building        shape, material, frame, soil and foundation
      Floors & loads  what each floor is used for, and how heavy that makes it
-     Earthquake      the shake and the disabled Phase 7 site factors
+     Earthquake      the shake, fault distance and magnitude
 
    The tabs replaced a single long scroll. Adding floor loads to that scroll
    put the earthquake controls two screens below the building they apply to,
    and the extra length is exactly what made the old panel hard to scan.
 
-   "Site & ground" stays visible but disabled: showing what is planned is more
-   honest than hiding it, as long as it cannot be relied on.
+   "Site & ground" is no longer a disabled placeholder: the client's site
+   factor revision asked for these inputs, and every factor behind them is
+   still marked for engineer review on the assumptions page.
    ========================================================================= */
 
 export function ControlsPanel() {
@@ -172,21 +174,20 @@ export function ControlsPanel() {
 
             <Separator />
 
-            <section aria-labelledby="site-ground-heading" className="opacity-60">
-              <h2
-                id="site-ground-heading"
-                className="text-sm font-semibold tracking-wide uppercase"
-              >
-                Site &amp; ground
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Soil, foundation and distance to the fault change how strongly a building feels the
-                shaking. These need engineering approval before they can be included.
-              </p>
-              <p className="mt-3 rounded-app border border-dashed border-line bg-surface-2 px-3 py-2.5 text-xs text-muted-foreground">
-                Soil, foundation and fault distance are planned for a later version. They need to be
-                reviewed by the engineering adviser first.
-              </p>
+            <section aria-labelledby="site-ground-heading" className="space-y-4">
+              <div>
+                <h2
+                  id="site-ground-heading"
+                  className="text-sm font-semibold tracking-wide uppercase"
+                >
+                  Site &amp; ground
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Distance to the fault and the earthquake&apos;s magnitude. Soil and foundation are
+                  on the Building tab.
+                </p>
+              </div>
+              <SiteGroundControls side={compareEnabled ? editing : 'A'} />
             </section>
           </div>
         </ScrollArea>

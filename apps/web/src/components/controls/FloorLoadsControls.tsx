@@ -211,6 +211,11 @@ export function FloorLoadsControls({ side = 'A' }: { side?: CompareSide }) {
                 ? 'The full live load counts at 100%. This is an upper bound, not the code assumption.'
                 : `Counted live load is ${Math.round(participation * 100)}% of the live load on every floor.`}
           </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">ψ</span> (psi) is the live-load
+            participation factor — this share. The rest of the live load is on the floor but is not
+            counted as earthquake weight.
+          </p>
         </div>
       ) : (
         <div className="rounded-app border border-dashed border-line bg-surface-2/50 p-3">
@@ -440,7 +445,7 @@ function FloorEditor({
       </div>
 
       <div className="rounded-app bg-surface px-2.5 py-2 font-mono text-[11px] leading-relaxed">
-        <p className="text-muted-foreground">W = (dead + {psiPercent}% × live) × area</p>
+        <p className="text-muted-foreground">W = (dead + ψ × live) × area</p>
         <p>
           = ({fmt(load.deadLoadKPa)} + {psiPercent}% × {fmt(load.liveLoadKPa)}) × {fmt(areaM2, 2)}{' '}
           m²
@@ -448,6 +453,9 @@ function FloorEditor({
         <p className="font-semibold text-foreground">
           = {fmt(weight)} kN{' '}
           <span className="font-normal text-muted-foreground">({fmt(counted)} kPa counted)</span>
+        </p>
+        <p className="mt-1 font-sans text-[10px] text-muted-foreground">
+          ψ (psi) = {psiPercent}% is the share of live load counted as earthquake weight.
         </p>
       </div>
 

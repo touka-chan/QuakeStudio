@@ -1,5 +1,6 @@
-import { Info } from 'lucide-react';
-
+import { InfoTip } from '@/components/controls/Glossary';
+import { MathExpr } from '@/components/math/MathText';
+import { formulaById } from '@/config/formulas';
 import { cn } from '@/lib/utils';
 
 /* =========================================================================
@@ -8,6 +9,13 @@ import { cn } from '@/lib/utils';
    The three headline numbers. The value uses JetBrains Mono with tabular
    figures so the digits do not shift as the value updates — that jitter is
    genuinely distracting when a number refreshes several times a second.
+
+   The ⓘ used to be a bare icon with a native `title`, which is why the
+   client's review said it showed nothing on hover or click: a title is
+   unreliable, delayed, and never appears on touch. It now uses the same
+   tooltip affordance as the rest of the app and carries the FORMULA that
+   produced the number (looked up from the shared catalogue) plus the plain
+   explanation.
    ========================================================================= */
 
 export function MetricCard({
@@ -16,6 +24,7 @@ export function MetricCard({
   unit,
   detail,
   help,
+  formulaId,
   tone = 'default',
   testId,
 }: {
@@ -24,9 +33,13 @@ export function MetricCard({
   unit?: string;
   detail?: string;
   help?: string;
+  /** Id in config/formulas.tsx; shows the formula that produced this number. */
+  formulaId?: string;
   tone?: 'default' | 'positive' | 'caution';
   testId?: string;
 }) {
+  const formula = formulaId ? formulaById(formulaId) : undefined;
+
   return (
     <div
       className={cn(
@@ -61,17 +74,13 @@ export function MetricCard({
         <p className="min-w-0 flex-1 text-xs leading-tight font-medium tracking-wide text-muted-foreground uppercase">
           {label}
         </p>
-        {help ? (
-          /*
-           * role="img" is required for the aria-label to mean anything. An
-           * aria-label on a roleless <span> is prohibited: axe reports it as a
-           * serious violation and screen readers drop it. This element carries
-           * no text of its own — the icon is aria-hidden — so without the role
-           * it announces as nothing at all.
-           */
-          <span role="img" title={help} aria-label={help} className="text-muted-foreground">
-            <Info aria-hidden="true" className="size-3" />
-          </span>
+        {help || formula ? (
+          <InfoTip
+            className="-me-3"
+            label={formula ? `${formula.name}: formula and meaning` : 'More information'}
+          >
+            <MetricInfo formulaId={formulaId} help={help} />
+          </InfoTip>
         ) : null}
       </div>
 
@@ -103,5 +112,29 @@ export function MetricCard({
 
       {detail ? <p className="mt-1 text-xs break-words text-muted-foreground">{detail}</p> : null}
     </div>
+  );
+}
+
+/**
+ * The body of a metric's ⓘ: the formula that produced the number, then the
+ * plain explanation.
+ *
+ * Split out from the tooltip so it can be asserted directly. Radix tooltips do
+ * not open in jsdom, and the thing worth testing is the content anyway.
+ */
+export function MetricInfo({ formulaId, help }: { formulaId?: string; help?: string }) {
+  const formula = formulaId ? formulaById(formulaId) : undefined;
+
+  return (
+    <>
+      {formula ? (
+        <>
+          <MathExpr>{formula.render()}</MathExpr>
+          {/* What each symbol means, so the formula can be read, not just seen. */}
+          <p className="mt-1 text-[11px] opacity-80">{formula.symbols}</p>
+        </>
+      ) : null}
+      {help ? <p className={formula ? 'mt-1.5' : undefined}>{help}</p> : null}
+    </>
   );
 }

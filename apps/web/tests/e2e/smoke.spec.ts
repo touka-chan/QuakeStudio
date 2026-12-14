@@ -649,14 +649,19 @@ test.describe('honesty about results', () => {
     await expect(page.getByText(/the numbers themselves are not exaggerated/i)).toBeVisible();
   });
 
-  test('the Phase 7 site controls are visible but unavailable', async ({ page }) => {
+  test('the site factors are real controls, not a disabled placeholder', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    // The site section lives at the bottom of the Earthquake tab.
+
+    // Soil and foundation are properties of the building.
+    await expect(page.getByRole('radiogroup', { name: /soil type/i })).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: /foundation/i })).toBeVisible();
+
+    // Fault distance and magnitude sit under the earthquake controls.
     await page.getByRole('tab', { name: /earthquake/i }).click();
-    await expect(page.getByText(/soil, foundation and fault distance are planned/i)).toBeVisible();
-    // "Unavailable" is a section with nothing to operate: no input of any kind.
     const section = page.locator('section', { has: page.getByRole('heading', { name: /site/i }) });
-    await expect(section.locator('input, button, [role="slider"], select')).toHaveCount(0);
+    await expect(section.getByRole('slider', { name: /fault distance/i })).toBeVisible();
+    await expect(section.getByRole('slider', { name: /earthquake magnitude/i })).toBeVisible();
+    await expect(section.getByText(/estimated shaking strength/i)).toBeVisible();
   });
 });

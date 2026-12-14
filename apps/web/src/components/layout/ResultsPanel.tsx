@@ -8,6 +8,7 @@ import { LazyCharts } from '@/components/charts/LazyCharts';
 import { MetricCard } from '@/components/charts/MetricCard';
 import { WeightSummary } from '@/components/charts/WeightSummary';
 import { FEATURES } from '@/content/branding';
+import { participationFor } from '@/config/floorLoads';
 import { formatGrouped, formatMm, formatPct } from '@/lib/utils';
 import {
   defaultCompareBuilding,
@@ -159,6 +160,7 @@ export function ResultsPanel() {
                   unit="mm"
                   detail={`Floor ${topFloor}, relative to ground`}
                   help="The furthest any floor moved sideways, measured from the ground beneath it."
+                  formulaId="peak-displacement"
                   testId="metric-peak-disp"
                 />
                 <MetricCard
@@ -168,6 +170,7 @@ export function ResultsPanel() {
                   detail={`Story ${worstStory}`}
                   tone="caution"
                   help="The biggest gap between one floor and the floor below it, as a percentage of floor height."
+                  formulaId="max-drift"
                   testId="metric-max-drift"
                 />
                 <MetricCard
@@ -176,6 +179,7 @@ export function ResultsPanel() {
                   unit="s"
                   detail="1st mode"
                   help="How long the building takes to sway back and forth once, at its natural rhythm."
+                  formulaId="fundamental-period"
                   testId="metric-period"
                 />
               </div>
@@ -266,6 +270,13 @@ function ResponseNotes({ building }: { building: BuildingConfig }) {
         <p>
           <span className="font-medium text-foreground">Period</span> is the time for one full sway
           at the building&apos;s natural rhythm. A longer period is not by itself better or worse.
+        </p>
+        <p>
+          <span className="font-medium text-foreground">ψ</span> (psi) is the share of live load
+          counted as earthquake weight
+          {building.loadsEnabled === false
+            ? ' — floor loads are off here, so no live load is counted.'
+            : `, ${Math.round(participationFor(building) * 100)}% for this building.`}
         </p>
       </div>
     </section>
