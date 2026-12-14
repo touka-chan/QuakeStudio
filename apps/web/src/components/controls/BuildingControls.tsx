@@ -1,7 +1,12 @@
+import { Check, RotateCcw } from 'lucide-react';
+
+import { TermTip, type GlossaryTerm } from './Glossary';
 import { FieldRow } from './FieldRow';
 import {
+  DEFAULT_BUILDING,
   FOUNDATION_TYPES,
   FOUNDATION_TYPE_IDS,
+  FRAME_TYPES,
   GEOMETRY,
   MATERIALS,
   SITE_DEFAULTS,
@@ -32,6 +37,34 @@ const FRAME_HELP: Record<FrameTypeId, string> = {
   moment: 'Rigid corners join beams and columns. The frame bends rather than folding inward.',
   braced: 'Diagonal braces stiffen the frame, so it resists sideways movement much more strongly.',
 };
+
+/**
+ * One line per material, shown under the group for the selected one.
+ *
+ * The damping percentage is on each button and in the tooltip, so this line
+ * explains what that number DOES - a student reading "5%" alone learns
+ * nothing about why concrete settles faster than steel.
+ */
+const MATERIAL_HELP: Record<MaterialId, string> = {
+  concrete: 'Heavy and strongly damped, so the shaking settles quickly.',
+  steel: 'Light with little damping, so it sways longer after shaking.',
+  composite: 'Between concrete and steel in both weight and damping.',
+  wood: 'The lightest material, and the most damped.',
+};
+
+/**
+ * What the badge number on each option means.
+ *
+ * The badges are short by design - "5%", "×2.0" - so the caption under the
+ * group spells them out once. Without this the numbers are just decoration:
+ * a student can read "Soft soil ×1.35" and still not know 1.35 of what.
+ */
+const HINT_NOTES = {
+  damping: 'The % is the damping ratio: how quickly the shaking dies away.',
+  frameStiffness: 'The × is the stiffness multiplier: a higher number means a stiffer frame.',
+  shaking: 'The × is the shaking multiplier: a higher number means stronger shaking.',
+  baseStiffness: 'The × is the stiffness multiplier: a higher number means a stiffer base.',
+} as const;
 
 /**
  * Building controls for one side of the comparison.
@@ -107,22 +140,46 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
 
       <ChoiceGroup
         legend="Material"
-        help="Sets how heavy the building is and how quickly it settles after shaking."
-        options={MATERIAL_IDS.map((id) => ({ value: id, label: MATERIALS[id].label }))}
+        options={MATERIAL_IDS.map((id) => ({
+          value: id,
+          label: MATERIALS[id].label,
+          hint: `${Math.round(MATERIALS[id].dampingRatio * 100)}%`,
+        }))}
         value={building.material}
         onChange={(material) => apply({ material: material as MaterialId })}
+        optionHelp={Object.fromEntries(
+          MATERIAL_IDS.map((id) => [id, `${MATERIAL_HELP[id]} ${HINT_NOTES.damping}`]),
+        )}
+        glossary="damping"
       />
 
       <ChoiceGroup
         legend="Frame type"
         options={FRAME_IDS.map((id) => ({
           value: id,
-          label: id === 'moment' ? 'Moment frame' : 'Braced frame',
+          label: FRAME_TYPES[id].label,
+          hint: `×${FRAME_TYPES[id].stiffnessFactor.toFixed(1)}`,
         }))}
         value={building.frameType}
         onChange={(frameType) => apply({ frameType: frameType as FrameTypeId })}
-        optionHelp={FRAME_HELP}
+        optionHelp={Object.fromEntries(
+          FRAME_IDS.map((id) => [id, `${FRAME_HELP[id]} ${HINT_NOTES.frameStiffness}`]),
+        )}
+        glossary={building.frameType === 'moment' ? 'moment frame' : 'braced frame'}
       />
+
+      {/*
+        A divider, because everything above belongs to the building and
+        everything below to the ground it stands on. The two were mixed in one
+        column with no cue that soil is a SITE property.
+      */}
+      <div className="flex items-center gap-2 pt-1" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+          Site
+        </span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
 
       {/*
         Soil and foundation joined the building panel with the client's
@@ -132,10 +189,17 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
       */}
       <ChoiceGroup
         legend="Soil type"
-        options={SOIL_TYPE_IDS.map((id) => ({ value: id, label: SOIL_TYPES[id].label }))}
+        options={SOIL_TYPE_IDS.map((id) => ({
+          value: id,
+          label: SOIL_TYPES[id].label,
+          hint: `×${SOIL_TYPES[id].shakingFactor.toFixed(2)}`,
+        }))}
         value={building.soilType ?? SITE_DEFAULTS.soilType}
         onChange={(soilType) => apply({ soilType: soilType as SoilTypeId })}
-        optionHelp={Object.fromEntries(SOIL_TYPE_IDS.map((id) => [id, SOIL_TYPES[id].description]))}
+        optionHelp={Object.fromEntries(
+          SOIL_TYPE_IDS.map((id) => [id, `${SOIL_TYPES[id].description} ${HINT_NOTES.shaking}`]),
+        )}
+        glossary="soil type"
       />
 
       <ChoiceGroup
@@ -143,12 +207,17 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
         options={FOUNDATION_TYPE_IDS.map((id) => ({
           value: id,
           label: FOUNDATION_TYPES[id].label,
+          hint: `×${FOUNDATION_TYPES[id].stiffnessFactor.toFixed(2)}`,
         }))}
         value={building.foundationType ?? SITE_DEFAULTS.foundationType}
         onChange={(foundationType) => apply({ foundationType: foundationType as FoundationTypeId })}
         optionHelp={Object.fromEntries(
-          FOUNDATION_TYPE_IDS.map((id) => [id, FOUNDATION_TYPES[id].description]),
+          FOUNDATION_TYPE_IDS.map((id) => [
+            id,
+            `${FOUNDATION_TYPES[id].description} ${HINT_NOTES.baseStiffness}`,
+          ]),
         )}
+        glossary="foundation"
       />
 
       <p className="text-xs text-muted-foreground">
@@ -157,15 +226,35 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
 
       <p className="rounded-app bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
         Total height <span className="font-mono-nums text-foreground">{heightM.toFixed(1)} m</span>{' '}
-        · <span className="font-mono-nums text-foreground">{building.floors}</span> floors
+        · <span className="font-mono-nums text-foreground">{building.floors}</span> floors · floor
+        area{' '}
+        <span className="font-mono-nums text-foreground">
+          {(building.widthM * building.depthM).toFixed(0)} m²
+        </span>
       </p>
+
+      <button
+        type="button"
+        onClick={() =>
+          apply({
+            material: DEFAULT_BUILDING.material,
+            frameType: DEFAULT_BUILDING.frameType,
+            soilType: SITE_DEFAULTS.soilType,
+            foundationType: SITE_DEFAULTS.foundationType,
+          })
+        }
+        className="flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+      >
+        <RotateCcw className="size-3" aria-hidden="true" />
+        Reset material, frame and site
+      </button>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------------- */
 
-type ChoiceOption = { value: string; label: string };
+type ChoiceOption = { value: string; label: string; hint?: string };
 
 function ChoiceGroup({
   legend,
@@ -174,6 +263,7 @@ function ChoiceGroup({
   onChange,
   help,
   optionHelp,
+  glossary,
 }: {
   legend: string;
   options: ChoiceOption[];
@@ -181,10 +271,15 @@ function ChoiceGroup({
   onChange: (value: string) => void;
   help?: string;
   optionHelp?: Record<string, string>;
+  /** Glossary term behind the ⓘ beside the legend. */
+  glossary?: GlossaryTerm;
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm">{legend}</legend>
+      <legend className="mb-1.5 flex items-center gap-1.5 text-sm">
+        {legend}
+        <TermTip term={glossary} />
+      </legend>
       <div
         role="radiogroup"
         aria-label={legend}
@@ -234,7 +329,29 @@ function ChoiceGroup({
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <span className="truncate">{option.label}</span>
+              {/*
+                Check + label + optional number. The check makes the selection
+                readable without relying on the green fill alone, and the
+                hint puts the factor (×1.35, 5%) where the choice is made
+                instead of burying it in prose below.
+
+                The check SLOT is always there, empty when not selected: the
+                button's width must not change when it becomes selected, or
+                the row rewraps and the whole group jumps (Wood alone on its
+                own full-width row, etc.).
+              */}
+              <span className="flex min-w-0 items-center justify-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-3 shrink-0 items-center justify-center"
+                >
+                  {selected ? <Check className="size-3" /> : null}
+                </span>
+                <span className="truncate">{option.label}</span>
+                {option.hint ? (
+                  <span className="shrink-0 text-[10px] font-normal opacity-80">{option.hint}</span>
+                ) : null}
+              </span>
             </button>
           );
         })}
