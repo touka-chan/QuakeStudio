@@ -1,6 +1,7 @@
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { BASELINE_GLOSSARY } from '@/config/glossary';
 import { glossaryEntrySchema } from '@/content/schema';
 import { contentId, slugify } from '@/content/types';
 import { useAdminContent } from '../AdminContext';
@@ -24,6 +25,39 @@ export function AdminGlossary() {
   const editingExisting = editing
     ? content.glossary.some((entry) => entry.id === editing.id)
     : false;
+
+  /*
+   * Terms the app ships as defaults but this document does not have yet.
+   *
+   * The simulator already falls back to the baseline definitions, so they are
+   * visible there; this is the admin's chance to edit or translate them. It is
+   * a button rather than an automatic merge so opening the page never marks
+   * the document as changed by itself.
+   */
+  const missingDefaults = BASELINE_GLOSSARY.filter(
+    (entry) =>
+      !content.glossary.some(
+        (saved) => saved.term.trim().toLowerCase() === entry.term.trim().toLowerCase(),
+      ),
+  );
+
+  function addMissingDefaults() {
+    try {
+      update((document) => {
+        for (const entry of missingDefaults) {
+          const exists = document.glossary.some(
+            (saved) => saved.term.trim().toLowerCase() === entry.term.trim().toLowerCase(),
+          );
+          if (!exists) document.glossary.push({ ...entry });
+        }
+      });
+      showSaved();
+    } catch (error) {
+      setErrors([
+        { path: 'document', message: error instanceof Error ? error.message : 'Save failed.' },
+      ]);
+    }
+  }
 
   function openNew() {
     setEditing({ id: contentId('glossary'), term: '', definition: '' });
@@ -93,6 +127,11 @@ export function AdminGlossary() {
           <p className="text-xs text-muted-foreground">
             {filtered.length} of {content.glossary.length} entries
           </p>
+          {missingDefaults.length > 0 ? (
+            <AdminButton variant="secondary" icon={Plus} onClick={addMissingDefaults}>
+              Add {missingDefaults.length} default {missingDefaults.length === 1 ? 'term' : 'terms'}
+            </AdminButton>
+          ) : null}
           <AdminButton variant="primary" icon={Plus} onClick={openNew}>
             New entry
           </AdminButton>

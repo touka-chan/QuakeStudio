@@ -263,6 +263,261 @@
             "braced"
           ]
         },
+        "site": {
+          "type": "object",
+          "properties": {
+            "soilTypes": {
+              "type": "object",
+              "properties": {
+                "rock": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor"
+                  ]
+                },
+                "stiff": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor"
+                  ]
+                },
+                "soft": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor"
+                  ]
+                }
+              },
+              "required": [
+                "rock",
+                "stiff",
+                "soft"
+              ]
+            },
+            "foundationTypes": {
+              "type": "object",
+              "properties": {
+                "spread": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "stiffnessFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "stiffnessFactor"
+                  ]
+                },
+                "mat": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "stiffnessFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "stiffnessFactor"
+                  ]
+                },
+                "pile": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "stiffnessFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "stiffnessFactor"
+                  ]
+                }
+              },
+              "required": [
+                "spread",
+                "mat",
+                "pile"
+              ]
+            },
+            "defaults": {
+              "type": "object",
+              "properties": {
+                "soilType": {
+                  "type": "string",
+                  "enum": [
+                    "rock",
+                    "stiff",
+                    "soft"
+                  ]
+                },
+                "foundationType": {
+                  "type": "string",
+                  "enum": [
+                    "spread",
+                    "mat",
+                    "pile"
+                  ]
+                }
+              },
+              "required": [
+                "soilType",
+                "foundationType"
+              ]
+            },
+            "faultDistanceKm": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "step": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "default": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "min",
+                "max",
+                "step",
+                "default"
+              ]
+            },
+            "magnitude": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "step": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "default": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "min",
+                "max",
+                "step",
+                "default"
+              ]
+            }
+          },
+          "required": [
+            "soilTypes",
+            "foundationTypes",
+            "defaults",
+            "faultDistanceKm",
+            "magnitude"
+          ]
+        },
         "occupancies": {
           "type": "object",
           "properties": {

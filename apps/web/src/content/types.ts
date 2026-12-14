@@ -17,6 +17,12 @@ export type MaterialId = (typeof MATERIAL_IDS)[number];
 export const FRAME_TYPE_IDS = ['moment', 'braced'] as const;
 export type FrameTypeId = (typeof FRAME_TYPE_IDS)[number];
 
+export const SOIL_TYPE_IDS = ['rock', 'stiff', 'soft'] as const;
+export type SoilTypeId = (typeof SOIL_TYPE_IDS)[number];
+
+export const FOUNDATION_TYPE_IDS = ['spread', 'mat', 'pile'] as const;
+export type FoundationTypeId = (typeof FOUNDATION_TYPE_IDS)[number];
+
 export const OCCUPANCY_IDS = ['office', 'residential', 'parking', 'storage', 'custom'] as const;
 export type OccupancyId = (typeof OCCUPANCY_IDS)[number];
 
@@ -59,6 +65,28 @@ export type MaterialContent = {
 export type FrameTypeContent = {
   label: string;
   stiffnessFactor: number;
+};
+
+export type SoilTypeContent = {
+  label: string;
+  description: string;
+  /** Multiplier on the ground motion the building feels. */
+  shakingFactor: number;
+};
+
+export type FoundationTypeContent = {
+  label: string;
+  description: string;
+  /** Multiplier on the calibrated story stiffness. */
+  stiffnessFactor: number;
+};
+
+export type SiteContent = {
+  soilTypes: Record<SoilTypeId, SoilTypeContent>;
+  foundationTypes: Record<FoundationTypeId, FoundationTypeContent>;
+  defaults: { soilType: SoilTypeId; foundationType: FoundationTypeId };
+  faultDistanceKm: RangeContent;
+  magnitude: RangeContent;
 };
 
 export type OccupancyContent = {
@@ -142,6 +170,12 @@ export type GroundMotionPresetContent = {
 export type EngineeringContent = {
   materials: Record<MaterialId, MaterialContent>;
   frameTypes: Record<FrameTypeId, FrameTypeContent>;
+  /**
+   * Soil and foundation factors, plus the fault-distance and magnitude
+   * ranges. Optional so a document saved before these existed still parses:
+   * absent means the compiled defaults keep running, exactly as they did.
+   */
+  site?: SiteContent;
   occupancies: Record<OccupancyId, OccupancyContent>;
   loadAssumptions: LoadAssumptionsContent;
   incompatibleUses: Partial<Record<OccupancyId, MaterialId[]>>;

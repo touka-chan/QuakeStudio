@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
 
 import { engineeringContentSchema } from '@/content/schema';
-import { OCCUPANCY_IDS } from '@/content/types';
+import {
+  FOUNDATION_TYPE_IDS,
+  OCCUPANCY_IDS,
+  SOIL_TYPE_IDS,
+  type FoundationTypeContent,
+  type FoundationTypeId,
+  type SiteContent,
+  type SoilTypeContent,
+  type SoilTypeId,
+} from '@/content/types';
+import { buildDefaultEngineeringContent } from '@/content/engineeringDefaults';
 import { placeholderCount } from '@/config/assumptionCatalogue';
 import { useAdminContent } from '../AdminContext';
 import { showSaved } from '../adminToast';
-import { AdminInput, Field, IssueList, SectionCard } from '../AdminForms';
+import { AdminInput, AdminSelect, Field, IssueList, SectionCard } from '../AdminForms';
 import { AdminBadge, AdminButton, AdminTabNav } from '../AdminUI';
 
-type TabId = 'structure' | 'ground-motion' | 'floor-loads' | 'damping';
+type TabId = 'structure' | 'ground-motion' | 'floor-loads' | 'damping' | 'site';
 
 function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
@@ -30,6 +40,43 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
 
   const approved = 0;
   const pending = placeholderCount();
+  /*
+   * A document saved before site factors existed has no `site`. The admin
+   * shows the compiled defaults so the fields are never blank, and the first
+   * edit writes the whole object into the draft.
+   */
+  const site = draft.site ?? buildDefaultEngineeringContent().site!;
+
+  function updateSite(patch: (current: SiteContent) => SiteContent) {
+    setDraft((current) => ({
+      ...current,
+      site: patch(current.site ?? buildDefaultEngineeringContent().site!),
+    }));
+  }
+
+  function updateSoil(id: SoilTypeId, patch: Partial<SoilTypeContent>) {
+    updateSite((current) => ({
+      ...current,
+      soilTypes: { ...current.soilTypes, [id]: { ...current.soilTypes[id], ...patch } },
+    }));
+  }
+
+  function updateFoundation(id: FoundationTypeId, patch: Partial<FoundationTypeContent>) {
+    updateSite((current) => ({
+      ...current,
+      foundationTypes: {
+        ...current.foundationTypes,
+        [id]: { ...current.foundationTypes[id], ...patch },
+      },
+    }));
+  }
+
+  function updateSiteRange(
+    field: 'faultDistanceKm' | 'magnitude',
+    patch: Partial<SiteContent['faultDistanceKm']>,
+  ) {
+    updateSite((current) => ({ ...current, [field]: { ...current[field], ...patch } }));
+  }
 
   function save(event: React.FormEvent) {
     event.preventDefault();
@@ -63,6 +110,7 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
     { id: 'ground-motion', label: 'Ground motion' },
     { id: 'floor-loads', label: 'Floor loads' },
     { id: 'damping', label: 'Damping & period' },
+    { id: 'site', label: 'Site factors' },
   ];
 
   return (
@@ -235,6 +283,164 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
                     ))}
                   </div>
                 </SectionCard>
+              </div>
+            )}
+            {activeTab === 'site' && (
+              <div className="space-y-4">
+                <SectionCard
+                  title="Soil types"
+                  description="Shaking multiplier applied to the ground motion the building feels."
+                >
+                  <div className="space-y-3">
+                    {SOIL_TYPE_IDS.map((id) => (
+                      <div key={id} className="grid gap-3 md:grid-cols-[7rem_1fr_8rem]">
+                        <Field label="Label">
+                          <AdminInput
+                            value={site.soilTypes[id].label}
+                            onChange={(event) => updateSoil(id, { label: event.target.value })}
+                          />
+                        </Field>
+                        <Field label="Description">
+                          <AdminInput
+                            value={site.soilTypes[id].description}
+                            onChange={(event) =>
+                              updateSoil(id, { description: event.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Shaking ×">
+                          <AdminInput
+                            type="number"
+                            step="0.05"
+                            min="0.1"
+                            value={site.soilTypes[id].shakingFactor}
+                            onChange={(event) =>
+                              updateSoil(id, { shakingFactor: Number(event.target.value) })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Foundation types"
+                  description="Stiffness multiplier applied after the target period is set."
+                >
+                  <div className="space-y-3">
+                    {FOUNDATION_TYPE_IDS.map((id) => (
+                      <div key={id} className="grid gap-3 md:grid-cols-[7rem_1fr_8rem]">
+                        <Field label="Label">
+                          <AdminInput
+                            value={site.foundationTypes[id].label}
+                            onChange={(event) =>
+                              updateFoundation(id, { label: event.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Description">
+                          <AdminInput
+                            value={site.foundationTypes[id].description}
+                            onChange={(event) =>
+                              updateFoundation(id, { description: event.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Stiffness ×">
+                          <AdminInput
+                            type="number"
+                            step="0.05"
+                            min="0.1"
+                            value={site.foundationTypes[id].stiffnessFactor}
+                            onChange={(event) =>
+                              updateFoundation(id, {
+                                stiffnessFactor: Number(event.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Defaults and limits"
+                  description="What a new building starts with, and the range offered for fault distance and magnitude."
+                >
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Field label="Default soil">
+                      <AdminSelect
+                        value={site.defaults.soilType}
+                        onChange={(event) =>
+                          updateSite((current) => ({
+                            ...current,
+                            defaults: {
+                              ...current.defaults,
+                              soilType: event.target.value as SoilTypeId,
+                            },
+                          }))
+                        }
+                      >
+                        {SOIL_TYPE_IDS.map((id) => (
+                          <option key={id} value={id}>
+                            {site.soilTypes[id].label}
+                          </option>
+                        ))}
+                      </AdminSelect>
+                    </Field>
+                    <Field label="Default foundation">
+                      <AdminSelect
+                        value={site.defaults.foundationType}
+                        onChange={(event) =>
+                          updateSite((current) => ({
+                            ...current,
+                            defaults: {
+                              ...current.defaults,
+                              foundationType: event.target.value as FoundationTypeId,
+                            },
+                          }))
+                        }
+                      >
+                        {FOUNDATION_TYPE_IDS.map((id) => (
+                          <option key={id} value={id}>
+                            {site.foundationTypes[id].label}
+                          </option>
+                        ))}
+                      </AdminSelect>
+                    </Field>
+                  </div>
+
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    {(['faultDistanceKm', 'magnitude'] as const).map((field) => (
+                      <div key={field}>
+                        <p className="mb-2 text-sm font-medium">
+                          {field === 'faultDistanceKm' ? 'Fault distance (km)' : 'Magnitude'}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['min', 'max', 'step', 'default'] as const).map((key) => (
+                            <Field key={key} label={titleCase(key)}>
+                              <AdminInput
+                                type="number"
+                                step="any"
+                                value={site[field][key]}
+                                onChange={(event) =>
+                                  updateSiteRange(field, { [key]: Number(event.target.value) })
+                                }
+                              />
+                            </Field>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <p className="rounded-app border border-warning/40 bg-warning-bg px-3 py-2 text-xs leading-5 text-warning-text">
+                  These factors are placeholders until the engineering adviser signs them off. They
+                  stay marked for review like every other coefficient.
+                </p>
               </div>
             )}
           </form>

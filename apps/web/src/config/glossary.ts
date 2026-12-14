@@ -19,7 +19,7 @@ function entry(term: string, definition: string): GlossaryEntryContent {
   return { id: slugify(term), term, definition };
 }
 
-const BASELINE_GLOSSARY: readonly GlossaryEntryContent[] = [
+export const BASELINE_GLOSSARY: readonly GlossaryEntryContent[] = [
   entry(
     'displacement',
     'How far a floor moves sideways, measured relative to the ground beneath it.',

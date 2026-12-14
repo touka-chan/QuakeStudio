@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-05T02:20:35.261Z",
+  "updatedAt": "2026-12-14T04:44:14.203Z",
   "branding": {
     "appName": "QuakeStudio",
     "documentTitle": "QuakeStudio",
@@ -14,8 +14,10 @@
     "topbar.saveShort": "Save",
     "topbar.saveTooltip": "Saved in this browser. Export from the dialog to move runs elsewhere.",
     "topbar.exportCsv": "Export CSV",
+    "topbar.exportXlsx": "Export Excel",
     "topbar.exportShort": "Export",
     "topbar.exportTooltip": "Writes the current run at full precision, in the same units shown on screen.",
+    "topbar.exportXlsxTooltip": "Download this run as an Excel workbook (.xlsx), with a metadata sheet and the time series as numbers.",
     "topbar.assumptions": "Assumptions",
     "topbar.assumptionsShort": "About",
     "topbar.assumptionsTooltip": "What the model assumes, and what its results do not tell you.",
@@ -103,6 +105,58 @@
       "braced": {
         "label": "Braced frame",
         "stiffnessFactor": 2
+      }
+    },
+    "site": {
+      "soilTypes": {
+        "rock": {
+          "label": "Rock",
+          "description": "Hard ground. Shaking reaches the building almost unchanged.",
+          "shakingFactor": 1
+        },
+        "stiff": {
+          "label": "Stiff soil",
+          "description": "Firm soil over rock. Slightly stronger shaking than on rock.",
+          "shakingFactor": 1.15
+        },
+        "soft": {
+          "label": "Soft soil",
+          "description": "Loose or soft ground. Shaking is amplified, especially for slower buildings.",
+          "shakingFactor": 1.35
+        }
+      },
+      "foundationTypes": {
+        "spread": {
+          "label": "Spread footings",
+          "description": "Separate footings under each column. The flexible benchmark.",
+          "stiffnessFactor": 1
+        },
+        "mat": {
+          "label": "Mat foundation",
+          "description": "One thick slab under the whole building. Distributes load more evenly.",
+          "stiffnessFactor": 1.05
+        },
+        "pile": {
+          "label": "Pile foundation",
+          "description": "Deep piles reaching stronger ground. The stiffest base assumed here.",
+          "stiffnessFactor": 1.1
+        }
+      },
+      "defaults": {
+        "soilType": "rock",
+        "foundationType": "spread"
+      },
+      "faultDistanceKm": {
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "default": 10
+      },
+      "magnitude": {
+        "min": 3,
+        "max": 9,
+        "step": 0.1,
+        "default": 6
       }
     },
     "occupancies": {
@@ -425,6 +479,41 @@
       "id": "seed",
       "term": "seed",
       "definition": "A number that makes random shaking repeatable, so the same shake comes back every time."
+    },
+    {
+      "id": "dead-load",
+      "term": "dead load",
+      "definition": "The permanent weight of a floor: the slab itself, finishes, ceilings and fixed services."
+    },
+    {
+      "id": "live-load",
+      "term": "live load",
+      "definition": "The movable weight on a floor: people, furniture, parked cars and stored goods."
+    },
+    {
+      "id": "entry",
+      "term": "ψ",
+      "definition": "Psi, the live-load participation factor: the share of each floor’s live load counted as earthquake weight. The default is 25%."
+    },
+    {
+      "id": "soil-type",
+      "term": "soil type",
+      "definition": "How firm the ground under the building is. Soft soil amplifies shaking; rock barely changes it."
+    },
+    {
+      "id": "foundation",
+      "term": "foundation",
+      "definition": "The part of the building that meets the ground and spreads its weight into it."
+    },
+    {
+      "id": "fault-distance",
+      "term": "fault distance",
+      "definition": "How far the building is from the nearest fault that can produce an earthquake."
+    },
+    {
+      "id": "magnitude",
+      "term": "magnitude",
+      "definition": "A measure of the energy an earthquake releases. Each whole number is about 32 times more energy."
     }
   ],
   "tour": {

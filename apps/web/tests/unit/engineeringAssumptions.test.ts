@@ -11,9 +11,12 @@ import {
   MATERIALS,
   OCCUPANCY_IDS,
   PLACEHOLDER_MARKER,
+  SOIL_TYPES,
   SOLVER,
+  applyEngineeringContent,
   type MaterialId,
 } from '@/config/engineeringAssumptions';
+import { buildDefaultEngineeringContent } from '@/content/engineeringDefaults';
 
 // Vitest runs from the repo root (where vitest.config.ts lives).
 const SOURCE_PATH = join(process.cwd(), 'apps/web/src/config/engineeringAssumptions.ts');
@@ -149,5 +152,31 @@ describe('engineeringAssumptions', () => {
   it('uses the PGA range from the spec (0.05-0.6 g)', () => {
     expect(GROUND_MOTION.pgaG.min).toBe(0.05);
     expect(GROUND_MOTION.pgaG.max).toBe(0.6);
+  });
+
+  it('applies site factors from a content document, and ignores an absent site', () => {
+    const document = buildDefaultEngineeringContent();
+    const original = SOIL_TYPES.rock.shakingFactor;
+
+    try {
+      applyEngineeringContent({
+        ...document,
+        site: {
+          ...document.site!,
+          soilTypes: {
+            ...document.site!.soilTypes,
+            rock: { ...document.site!.soilTypes.rock, shakingFactor: 0.5 },
+          },
+        },
+      });
+      expect(SOIL_TYPES.rock.shakingFactor).toBe(0.5);
+
+      // A document saved before site factors existed has no `site` at all; the
+      // applied value must survive that read untouched.
+      applyEngineeringContent({ ...document, site: undefined });
+      expect(SOIL_TYPES.rock.shakingFactor).toBe(0.5);
+    } finally {
+      SOIL_TYPES.rock.shakingFactor = original;
+    }
   });
 });

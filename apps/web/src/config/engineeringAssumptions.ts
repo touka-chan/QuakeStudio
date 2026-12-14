@@ -25,22 +25,41 @@
 // (engineering content validation lives in the content repository)
 // (engineering content validation lives in the content repository)
 import {
+  FOUNDATION_TYPE_IDS,
   FRAME_TYPE_IDS,
   GROUND_MOTION_PRESET_IDS,
   MATERIAL_IDS,
   OCCUPANCY_IDS,
+  SOIL_TYPE_IDS,
   type DefaultBuildingContent,
   type DefaultGroundMotionContent,
   type EngineeringContent,
+  type FoundationTypeId,
   type FrameTypeId,
   type GroundMotionPresetId,
   type MaterialId,
   type OccupancyId,
   type PlaybackSpeed,
+  type SoilTypeId,
 } from '@/content/types';
 
-export { FRAME_TYPE_IDS, GROUND_MOTION_PRESET_IDS, MATERIAL_IDS, OCCUPANCY_IDS };
-export type { FrameTypeId, GroundMotionPresetId, MaterialId, OccupancyId, PlaybackSpeed };
+export {
+  FOUNDATION_TYPE_IDS,
+  FRAME_TYPE_IDS,
+  GROUND_MOTION_PRESET_IDS,
+  MATERIAL_IDS,
+  OCCUPANCY_IDS,
+  SOIL_TYPE_IDS,
+};
+export type {
+  FoundationTypeId,
+  FrameTypeId,
+  GroundMotionPresetId,
+  MaterialId,
+  OccupancyId,
+  PlaybackSpeed,
+  SoilTypeId,
+};
 
 /** The literal comment the spec requires next to every placeholder. */
 export const PLACEHOLDER_MARKER = '// PLACEHOLDER – needs engineer review';
@@ -395,12 +414,6 @@ export const GROUND_MOTION_PRESETS: Record<
  * adviser's real values are awaited. The app says so wherever they appear.
  */
 
-export const SOIL_TYPE_IDS = ['rock', 'stiff', 'soft'] as const;
-export type SoilTypeId = (typeof SOIL_TYPE_IDS)[number];
-
-export const FOUNDATION_TYPE_IDS = ['spread', 'mat', 'pile'] as const;
-export type FoundationTypeId = (typeof FOUNDATION_TYPE_IDS)[number];
-
 export type SoilAssumption = {
   readonly label: string;
   readonly description: string;
@@ -598,6 +611,22 @@ export function applyEngineeringContent(content: EngineeringContent): void {
   }
   for (const id of FRAME_TYPE_IDS) {
     Object.assign(FRAME_TYPES[id], value.frameTypes[id]);
+  }
+  /*
+   * Site factors. Absent means an old document: the compiled defaults keep
+   * running untouched, so a saved admin document from before this field did
+   * not silently change how the engine shakes or stiffens anything.
+   */
+  if (value.site) {
+    for (const id of SOIL_TYPE_IDS) {
+      Object.assign(SOIL_TYPES[id], value.site.soilTypes[id]);
+    }
+    for (const id of FOUNDATION_TYPE_IDS) {
+      Object.assign(FOUNDATION_TYPES[id], value.site.foundationTypes[id]);
+    }
+    Object.assign(SITE_DEFAULTS, value.site.defaults);
+    Object.assign(FAULT_DISTANCE_KM, value.site.faultDistanceKm);
+    Object.assign(MAGNITUDE, value.site.magnitude);
   }
   for (const id of OCCUPANCY_IDS) {
     Object.assign(LOAD_ASSUMPTIONS.occupancies[id], {

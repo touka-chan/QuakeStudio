@@ -1,6 +1,9 @@
 import {
   DEFAULT_BUILDING,
   DEFAULT_GROUND_MOTION,
+  FAULT_DISTANCE_KM,
+  FOUNDATION_TYPES,
+  FOUNDATION_TYPE_IDS,
   FRAME_TYPES,
   FRAME_TYPE_IDS,
   GEOMETRY,
@@ -9,12 +12,16 @@ import {
   GROUND_MOTION_PRESETS,
   INCOMPATIBLE_USES,
   LOAD_ASSUMPTIONS,
+  MAGNITUDE,
   MATERIAL_IDS,
   MATERIALS,
   OCCUPANCY_COLORS,
   OCCUPANCY_IDS,
   PLAYBACK_DEFAULTS,
   PLAYBACK_SPEEDS,
+  SITE_DEFAULTS,
+  SOIL_TYPES,
+  SOIL_TYPE_IDS,
   VIEWPORT,
 } from '@/config/engineeringAssumptions';
 import type { EngineeringContent, OccupancyId } from './types';
@@ -66,6 +73,15 @@ export function buildDefaultEngineeringContent(): EngineeringContent {
     groundMotionPresets[id] = { ...GROUND_MOTION_PRESETS[id] };
   }
 
+  const soilTypes = {} as NonNullable<EngineeringContent['site']>['soilTypes'];
+  for (const id of SOIL_TYPE_IDS) {
+    soilTypes[id] = { ...SOIL_TYPES[id] };
+  }
+  const foundationTypes = {} as NonNullable<EngineeringContent['site']>['foundationTypes'];
+  for (const id of FOUNDATION_TYPE_IDS) {
+    foundationTypes[id] = { ...FOUNDATION_TYPES[id] };
+  }
+
   const incompatibleUses: EngineeringContent['incompatibleUses'] = {};
   for (const [occupancy, materialsForUse] of Object.entries(INCOMPATIBLE_USES)) {
     if (materialsForUse) {
@@ -76,6 +92,16 @@ export function buildDefaultEngineeringContent(): EngineeringContent {
   return {
     materials,
     frameTypes,
+    site: {
+      soilTypes,
+      foundationTypes,
+      defaults: {
+        soilType: SITE_DEFAULTS.soilType,
+        foundationType: SITE_DEFAULTS.foundationType,
+      },
+      faultDistanceKm: { ...FAULT_DISTANCE_KM },
+      magnitude: { ...MAGNITUDE },
+    },
     occupancies,
     loadAssumptions: {
       codeBasis: LOAD_ASSUMPTIONS.codeBasis,

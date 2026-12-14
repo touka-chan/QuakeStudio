@@ -2,10 +2,12 @@ import { z } from 'zod';
 
 import {
   CONTENT_SCHEMA_VERSION,
+  FOUNDATION_TYPE_IDS,
   FRAME_TYPE_IDS,
   GROUND_MOTION_PRESET_IDS,
   LOGO_ICONS,
   MATERIAL_IDS,
+  SOIL_TYPE_IDS,
   TOUR_ICONS,
   TOUR_TARGETS,
   WELCOME_ICONS,
@@ -81,6 +83,44 @@ const materialRecordSchema = z.object({
 const frameRecordSchema = z.object({
   moment: frameTypeSchema,
   braced: frameTypeSchema,
+});
+
+const soilTypeSchema = z.object({
+  label: text(60),
+  description: text(240),
+  shakingFactor: z.number().positive().max(5),
+});
+
+const foundationTypeSchema = z.object({
+  label: text(60),
+  description: text(240),
+  stiffnessFactor: z.number().positive().max(5),
+});
+
+/*
+ * Site factors, keys fixed by the engine.
+ *
+ * Optional on the whole object: a document saved before these fields existed
+ * must still parse, and an absent site means the compiled defaults keep
+ * running. The admin fills it in the moment someone edits the Site tab.
+ */
+const siteSchema = z.object({
+  soilTypes: z.object({
+    rock: soilTypeSchema,
+    stiff: soilTypeSchema,
+    soft: soilTypeSchema,
+  }),
+  foundationTypes: z.object({
+    spread: foundationTypeSchema,
+    mat: foundationTypeSchema,
+    pile: foundationTypeSchema,
+  }),
+  defaults: z.object({
+    soilType: z.enum(SOIL_TYPE_IDS),
+    foundationType: z.enum(FOUNDATION_TYPE_IDS),
+  }),
+  faultDistanceKm: rangeSchema,
+  magnitude: rangeSchema,
 });
 
 const occupancyRecordSchema = z.object({
@@ -270,6 +310,7 @@ export const engineeringContentSchema = z
   .object({
     materials: materialRecordSchema,
     frameTypes: frameRecordSchema,
+    site: siteSchema.optional(),
     occupancies: occupancyRecordSchema,
     loadAssumptions: loadAssumptionsSchema,
     incompatibleUses: incompatibleUsesSchema,
