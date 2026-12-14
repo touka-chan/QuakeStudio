@@ -3,10 +3,15 @@ import React, { useEffect, useState } from 'react';
 import { engineeringContentSchema } from '@/content/schema';
 import {
   FOUNDATION_TYPE_IDS,
+  GROUND_MOTION_PRESET_IDS,
+  MATERIAL_IDS,
   OCCUPANCY_IDS,
   SOIL_TYPE_IDS,
+  type EngineeringContent,
   type FoundationTypeContent,
   type FoundationTypeId,
+  type GroundMotionPresetId,
+  type MaterialId,
   type SiteContent,
   type SoilTypeContent,
   type SoilTypeId,
@@ -76,6 +81,49 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
     patch: Partial<SiteContent['faultDistanceKm']>,
   ) {
     updateSite((current) => ({ ...current, [field]: { ...current[field], ...patch } }));
+  }
+
+  function updateGroundMotion(patch: Partial<EngineeringContent['groundMotion']>) {
+    setDraft((current) => ({
+      ...current,
+      groundMotion: { ...current.groundMotion, ...patch },
+    }));
+  }
+
+  function updateGroundMotionRange(
+    field: 'pgaG' | 'frequencyHz',
+    patch: Partial<EngineeringContent['groundMotion']['pgaG']>,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      groundMotion: {
+        ...current.groundMotion,
+        [field]: { ...current.groundMotion[field], ...patch },
+      },
+    }));
+  }
+
+  function updateMaterial(
+    id: MaterialId,
+    patch: Partial<EngineeringContent['materials'][MaterialId]>,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      materials: { ...current.materials, [id]: { ...current.materials[id], ...patch } },
+    }));
+  }
+
+  function updatePreset(
+    id: GroundMotionPresetId,
+    patch: Partial<{ label: string; description: string }>,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      groundMotionPresets: {
+        ...current.groundMotionPresets,
+        [id]: { ...current.groundMotionPresets[id], ...patch },
+      },
+    }));
   }
 
   function save(event: React.FormEvent) {
@@ -285,6 +333,207 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
                 </SectionCard>
               </div>
             )}
+            {activeTab === 'ground-motion' && (
+              <div className="space-y-4">
+                <SectionCard
+                  title="Shaking limits"
+                  description="Strength and frequency range offered in the simulator."
+                >
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {(['pgaG', 'frequencyHz'] as const).map((field) => (
+                      <div key={field}>
+                        <p className="mb-2 text-sm font-medium">
+                          {field === 'pgaG' ? 'Strength (g)' : 'Frequency (Hz)'}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['min', 'max', 'step', 'default'] as const).map((key) => (
+                            <Field key={key} label={titleCase(key)}>
+                              <AdminInput
+                                type="number"
+                                step="any"
+                                value={draft.groundMotion[field][key]}
+                                onChange={(event) =>
+                                  updateGroundMotionRange(field, {
+                                    [key]: Number(event.target.value),
+                                  })
+                                }
+                              />
+                            </Field>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Motion details"
+                  description="Seed, timestep, taper, random-motion band and impulse length."
+                >
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <Field label="Default seed">
+                      <AdminInput
+                        type="number"
+                        value={draft.groundMotion.defaultSeed}
+                        onChange={(event) =>
+                          updateGroundMotion({ defaultSeed: Number(event.target.value) })
+                        }
+                      />
+                    </Field>
+                    <Field label="Sample step (s)">
+                      <AdminInput
+                        type="number"
+                        step="0.001"
+                        value={draft.groundMotion.sampleDtS}
+                        onChange={(event) =>
+                          updateGroundMotion({ sampleDtS: Number(event.target.value) })
+                        }
+                      />
+                    </Field>
+                    <Field label="Taper (s)">
+                      <AdminInput
+                        type="number"
+                        step="0.1"
+                        value={draft.groundMotion.taperDurationS}
+                        onChange={(event) =>
+                          updateGroundMotion({ taperDurationS: Number(event.target.value) })
+                        }
+                      />
+                    </Field>
+                    <Field label="Random band low (Hz)">
+                      <AdminInput
+                        type="number"
+                        step="0.1"
+                        value={draft.groundMotion.randomBandHz.low}
+                        onChange={(event) =>
+                          updateGroundMotion({
+                            randomBandHz: {
+                              ...draft.groundMotion.randomBandHz,
+                              low: Number(event.target.value),
+                            },
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Random band high (Hz)">
+                      <AdminInput
+                        type="number"
+                        step="0.1"
+                        value={draft.groundMotion.randomBandHz.high}
+                        onChange={(event) =>
+                          updateGroundMotion({
+                            randomBandHz: {
+                              ...draft.groundMotion.randomBandHz,
+                              high: Number(event.target.value),
+                            },
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Impulse duration (s)">
+                      <AdminInput
+                        type="number"
+                        step="0.01"
+                        value={draft.groundMotion.impulseDurationS}
+                        onChange={(event) =>
+                          updateGroundMotion({ impulseDurationS: Number(event.target.value) })
+                        }
+                      />
+                    </Field>
+                  </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Presets"
+                  description="The label and description each preset shows in the simulator."
+                >
+                  <div className="space-y-3">
+                    {GROUND_MOTION_PRESET_IDS.map((id) => (
+                      <div key={id} className="grid gap-3 md:grid-cols-[10rem_1fr]">
+                        <Field label={titleCase(id)}>
+                          <AdminInput
+                            value={draft.groundMotionPresets[id].label}
+                            onChange={(event) => updatePreset(id, { label: event.target.value })}
+                          />
+                        </Field>
+                        <Field label="Description">
+                          <AdminInput
+                            value={draft.groundMotionPresets[id].description}
+                            onChange={(event) =>
+                              updatePreset(id, { description: event.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+              </div>
+            )}
+
+            {activeTab === 'damping' && (
+              <SectionCard
+                title="Damping and period per material"
+                description="Damping ratio and the Ct / x coefficients in T₁ = Ct · Hˣ."
+              >
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        <th className="p-2.5 text-left">Material</th>
+                        <th className="p-2.5 text-left">Damping ratio</th>
+                        <th className="p-2.5 text-left">Ct</th>
+                        <th className="p-2.5 text-left">x</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {MATERIAL_IDS.map((id) => (
+                        <tr key={id} className="border-b border-line">
+                          <td className="p-2.5 font-medium">{draft.materials[id].label}</td>
+                          <td className="p-2.5">
+                            <AdminInput
+                              type="number"
+                              step="0.001"
+                              min="0.001"
+                              max="0.2"
+                              value={draft.materials[id].dampingRatio}
+                              onChange={(event) =>
+                                updateMaterial(id, { dampingRatio: Number(event.target.value) })
+                              }
+                            />
+                          </td>
+                          <td className="p-2.5">
+                            <AdminInput
+                              type="number"
+                              step="0.001"
+                              value={draft.materials[id].periodCt}
+                              onChange={(event) =>
+                                updateMaterial(id, { periodCt: Number(event.target.value) })
+                              }
+                            />
+                          </td>
+                          <td className="p-2.5">
+                            <AdminInput
+                              type="number"
+                              step="0.05"
+                              value={draft.materials[id].periodExponentX}
+                              onChange={(event) =>
+                                updateMaterial(id, { periodExponentX: Number(event.target.value) })
+                              }
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  The period estimate uses the same Ct and x for every material at the moment. That
+                  is a known weakness flagged for the engineering adviser.
+                </p>
+              </SectionCard>
+            )}
+
             {activeTab === 'site' && (
               <div className="space-y-4">
                 <SectionCard
