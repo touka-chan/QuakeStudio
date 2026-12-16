@@ -124,6 +124,8 @@ function messageFor(status: number, detail: unknown): string {
   if (typeof detail === 'string') return detail;
   if (status === 401) return 'Sign in to continue.';
   if (status === 403) return 'The API refused this request.';
+  if (status === 404)
+    return 'That is not available on this server yet. The API may need redeploying.';
   if (status === 422) return 'The content did not pass validation.';
   return `The API returned ${status}.`;
 }

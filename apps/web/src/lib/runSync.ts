@@ -1,4 +1,5 @@
 import { deleteRemoteRun, fetchRemoteRuns, putRemoteRun } from '@/api/runs';
+import { ApiError } from '@/api/client';
 import { isBackendEnabled } from '@/api/config';
 import { EXPORT_FORMAT, EXPORT_VERSION, parseRunJson } from '@/lib/runJson';
 import type { RunStorage } from '@/storage/types';
@@ -92,7 +93,16 @@ export async function syncSavedRuns(storage: RunStorage): Promise<SyncResult | n
   if (!syncAvailable()) return null;
   const result: SyncResult = { uploaded: 0, downloaded: 0, removed: 0 };
 
-  const remote = await fetchRemoteRuns();
+  let remote;
+  try {
+    remote = await fetchRemoteRuns();
+  } catch (error) {
+    // A server that predates account sync answers 404 for /runs. Treat that
+    // as "sync not available" rather than an error: runs stay local, which
+    // is exactly how this build behaved before accounts existed.
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
   const remoteById = new Map(remote.map((run) => [run.runId, run]));
 
   // Tombstones first: delete those account copies before anything is
@@ -147,7 +157,13 @@ export async function removeRunEverywhere(storage: RunStorage, id: string): Prom
   if (!isBackendEnabled()) return;
   addTombstone(id);
   if (syncAvailable()) {
-    await deleteRemoteRun(id);
-    clearTombstone(id);
+    try {
+      await deleteRemoteRun(id);
+      clearTombstone(id);
+    } catch {
+      // The local delete already happened; the tombstone makes the next
+      // sync finish the remote delete (or drop it if the server predates
+      // sync and answers 404).
+    }
   }
 }
