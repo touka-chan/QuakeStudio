@@ -89,6 +89,10 @@ const soilTypeSchema = z.object({
   label: text(60),
   description: text(240),
   shakingFactor: z.number().positive().max(5),
+  foundationFactors: z.object({
+    shallow: z.number().positive().max(5),
+    deep: z.number().positive().max(5),
+  }),
 });
 
 const foundationTypeSchema = z.object({
@@ -104,24 +108,191 @@ const foundationTypeSchema = z.object({
  * must still parse, and an absent site means the compiled defaults keep
  * running. The admin fills it in the moment someone edits the Site tab.
  */
-const siteSchema = z.object({
-  soilTypes: z.object({
-    rock: soilTypeSchema,
-    stiff: soilTypeSchema,
-    soft: soilTypeSchema,
+/*
+ * Legacy site shapes (revision 13/14).
+ *
+ * Before this revision the soils were Rock / Stiff / Soft and the foundations
+ * were Spread / Mat / Pile. A document saved then — in a browser, or as the
+ * published server content — must still load, so the old shape is migrated to
+ * the new one at the validation boundary rather than being rejected:
+ *
+ *   soil:       stiff → silt, soft → clay (the closest new classes);
+ *               gravel, sand and organic are derived from their neighbours.
+ *   foundation: spread/mat → shallow, pile → deep.
+ *
+ * The derived numbers are the same placeholders the compiled defaults use;
+ * they exist so an old document keeps running instead of silently resetting
+ * the whole content document. New documents are written in the new shape only.
+ */
+const DEFAULT_FOUNDATION_FACTORS: Record<string, { shallow: number; deep: number }> = {
+  rock: { shallow: 1.0, deep: 1.1 },
+  gravel: { shallow: 1.0, deep: 1.08 },
+  sand: { shallow: 0.92, deep: 1.05 },
+  silt: { shallow: 0.95, deep: 1.06 },
+  clay: { shallow: 0.85, deep: 1.0 },
+  organic: { shallow: 0.75, deep: 0.95 },
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function migrateSoilEntry(
+  id: string,
+  entry: unknown,
+  fallbackLabel: string,
+  fallbackShaking: number,
+): Record<string, unknown> {
+  const base = isRecord(entry) ? entry : {};
+  const factors = isRecord(base.foundationFactors) ? base.foundationFactors : {};
+  return {
+    label: typeof base.label === 'string' && base.label.trim() ? base.label : fallbackLabel,
+    description:
+      typeof base.description === 'string' && base.description.trim()
+        ? base.description
+        : `${fallbackLabel} ground.`,
+    shakingFactor: numberOr(base.shakingFactor, fallbackShaking),
+    foundationFactors: {
+      shallow: numberOr(factors.shallow, DEFAULT_FOUNDATION_FACTORS[id]?.shallow ?? 1),
+      deep: numberOr(factors.deep, DEFAULT_FOUNDATION_FACTORS[id]?.deep ?? 1),
+    },
+  };
+}
+
+export function migrateLegacySite(input: unknown): unknown {
+  if (!isRecord(input) || !isRecord(input.soilTypes)) return input;
+  const soils = input.soilTypes;
+  const isLegacy =
+    soils.gravel === undefined && (soils.stiff !== undefined || soils.soft !== undefined);
+  const foundations = isRecord(input.foundationTypes) ? input.foundationTypes : {};
+  const defaults = isRecord(input.defaults) ? input.defaults : {};
+
+  const migrateSoilId = (value: unknown): unknown =>
+    value === 'stiff' ? 'silt' : value === 'soft' ? 'clay' : value;
+  const migrateFoundationId = (value: unknown): unknown =>
+    value === 'spread' || value === 'mat' ? 'shallow' : value === 'pile' ? 'deep' : value;
+
+  if (!isLegacy) {
+    // A new-shape document whose soil entries predate foundationFactors gets
+    // the compiled factors filled in, so the admin and engine always see them.
+    const filled: Record<string, unknown> = {};
+    let changed = false;
+    for (const id of SOIL_TYPE_IDS) {
+      const entry = soils[id];
+      if (isRecord(entry) && !isRecord(entry.foundationFactors)) changed = true;
+      filled[id] = migrateSoilEntry(id, entry, id, 1);
+    }
+    if (!changed && foundations.shallow !== undefined) return input;
+    return {
+      ...input,
+      soilTypes: filled,
+      foundationTypes: isRecord(input.foundationTypes)
+        ? {
+            shallow: foundations.shallow ?? {
+              label: 'Shallow foundation',
+              description: 'Footings near the surface.',
+              stiffnessFactor: 1,
+            },
+            deep: foundations.deep ?? {
+              label: 'Deep foundation',
+              description: 'Piles or piers reaching firmer ground.',
+              stiffnessFactor: 1.1,
+            },
+          }
+        : input.foundationTypes,
+      defaults: {
+        soilType: migrateSoilId(defaults.soilType) ?? 'rock',
+        foundationType: migrateFoundationId(defaults.foundationType) ?? 'shallow',
+      },
+    };
+  }
+
+  const rock = soils.rock as Record<string, unknown> | undefined;
+  const stiff = soils.stiff as Record<string, unknown> | undefined;
+  const soft = soils.soft as Record<string, unknown> | undefined;
+  const rockShaking = numberOr(rock?.shakingFactor, 1);
+  const stiffShaking = numberOr(stiff?.shakingFactor, 1.15);
+  const softShaking = numberOr(soft?.shakingFactor, 1.35);
+  const average = (a: number, b: number) => Math.round(((a + b) / 2) * 100) / 100;
+
+  const shallowSource = foundations.spread ?? foundations.mat;
+  const deepSource = foundations.pile ?? foundations.mat;
+  return {
+    ...input,
+    soilTypes: {
+      rock: migrateSoilEntry('rock', rock, 'Rock', rockShaking),
+      gravel: migrateSoilEntry(
+        'gravel',
+        soils.gravel,
+        'Gravel',
+        average(rockShaking, stiffShaking),
+      ),
+      sand: migrateSoilEntry('sand', soils.sand, 'Sand', average(stiffShaking, softShaking)),
+      silt: { ...migrateSoilEntry('silt', stiff, 'Silt', stiffShaking), label: 'Silt' },
+      clay: { ...migrateSoilEntry('clay', soft, 'Clay', softShaking), label: 'Clay' },
+      organic: migrateSoilEntry(
+        'organic',
+        soils.organic,
+        'Organic soil',
+        Math.min(5, Math.round(softShaking * 1.11 * 100) / 100),
+      ),
+    },
+    foundationTypes: {
+      shallow: {
+        ...(isRecord(shallowSource)
+          ? shallowSource
+          : {
+              label: 'Shallow foundation',
+              description: 'Footings near the surface, bearing on the soil just below.',
+              stiffnessFactor: 1,
+            }),
+        label: 'Shallow foundation',
+      },
+      deep: {
+        ...(isRecord(deepSource)
+          ? deepSource
+          : {
+              label: 'Deep foundation',
+              description: 'Piles or piers reaching firmer ground below the surface soils.',
+              stiffnessFactor: 1.1,
+            }),
+        label: 'Deep foundation',
+      },
+    },
+    defaults: {
+      soilType: migrateSoilId(defaults.soilType) ?? 'rock',
+      foundationType: migrateFoundationId(defaults.foundationType) ?? 'shallow',
+    },
+  };
+}
+
+const siteSchema = z.preprocess(
+  migrateLegacySite,
+  z.object({
+    soilTypes: z.object({
+      rock: soilTypeSchema,
+      gravel: soilTypeSchema,
+      sand: soilTypeSchema,
+      silt: soilTypeSchema,
+      clay: soilTypeSchema,
+      organic: soilTypeSchema,
+    }),
+    foundationTypes: z.object({
+      shallow: foundationTypeSchema,
+      deep: foundationTypeSchema,
+    }),
+    defaults: z.object({
+      soilType: z.enum(SOIL_TYPE_IDS),
+      foundationType: z.enum(FOUNDATION_TYPE_IDS),
+    }),
+    faultDistanceKm: rangeSchema,
+    magnitude: rangeSchema,
   }),
-  foundationTypes: z.object({
-    spread: foundationTypeSchema,
-    mat: foundationTypeSchema,
-    pile: foundationTypeSchema,
-  }),
-  defaults: z.object({
-    soilType: z.enum(SOIL_TYPE_IDS),
-    foundationType: z.enum(FOUNDATION_TYPE_IDS),
-  }),
-  faultDistanceKm: rangeSchema,
-  magnitude: rangeSchema,
-});
+);
 
 const occupancyRecordSchema = z.object({
   office: occupancySchema,
@@ -420,6 +591,20 @@ export const brandingSchema = z.object({
   documentTitle: text(100),
   metaDescription: text(300),
   logoIcon: z.enum(LOGO_ICONS),
+  // Optional on documents saved before branding gained an image/colour
+  // picker (revision 16/17): absent falls back to the glyph and the
+  // compiled palette, so an old document still parses whole.
+  logoImage: z
+    .string()
+    .regex(
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/,
+      'The logo must be a PNG, JPEG or WebP image.',
+    )
+    .max(200_000, 'The logo image is too large. Use a smaller one.')
+    .nullable()
+    .default(null),
+  brandPrimary: hex.default('#15803d'),
+  brandAccent: hex.default('#ca8a04'),
   disclaimerShort: text(400),
   disclaimerLong: text(600),
 });

@@ -1,4 +1,10 @@
-import { FOUNDATION_TYPES, MATERIALS, FRAME_TYPES, SITE_DEFAULTS, SOLVER } from '@/config/engineeringAssumptions';
+import {
+  MATERIALS,
+  FRAME_TYPES,
+  SITE_DEFAULTS,
+  SOLVER,
+  effectiveFoundationStiffnessFactor,
+} from '@/config/engineeringAssumptions';
 import {
   bareFloorWeightKN,
   floorAreaM2,
@@ -143,7 +149,8 @@ export function fundamentalPeriodS(building: BuildingConfig): number {
  * than T₁ = Ct·Hˣ predicts — which is the point (bracing makes a building
  * stiffer) — and a deeper foundation does the same, by a smaller placeholder
  * factor. It also means `Ct` and `x` effectively describe the moment-frame,
- * spread-footing case only. This is flagged as open question 3 in
+ * shallow-foundation-on-rock case only (the foundation factor already
+ * includes its soil pairing). This is flagged as an open question in
  * docs/assumptions.md.
  */
 export function buildModel(building: BuildingConfig): StructuralModel {
@@ -152,10 +159,17 @@ export function buildModel(building: BuildingConfig): StructuralModel {
   const frame = FRAME_TYPES[building.frameType];
   /*
    * Foundation stiffness is a PLACEHOLDER multiplier pending engineer review.
-   * Absent means the neutral spread-footing benchmark, so a run saved before
-   * the site fields existed builds exactly the model it was saved with.
+   * It is the foundation's own factor scaled by how this soil carries that
+   * kind of foundation: a shallow footing on clay is softer than the same
+   * footing on rock, while a deep foundation largely ignores the surface
+   * soil. Absent fields mean the neutral rock/shallow benchmark, so a run
+   * saved before the site fields existed builds exactly the model it was
+   * saved with.
    */
-  const foundation = FOUNDATION_TYPES[building.foundationType ?? SITE_DEFAULTS.foundationType];
+  const foundationFactor = effectiveFoundationStiffnessFactor(
+    building.soilType ?? SITE_DEFAULTS.soilType,
+    building.foundationType ?? SITE_DEFAULTS.foundationType,
+  );
 
   const areaM2 = floorAreaM2(building.widthM, building.depthM);
   const loads = normalizeFloorLoads(n, building.floorLoads);
@@ -210,7 +224,7 @@ export function buildModel(building: BuildingConfig): StructuralModel {
   const storyStiffness =
     storyStiffnessForPeriod(referenceMassKg, n, targetPeriod) *
     frame.stiffnessFactor *
-    foundation.stiffnessFactor;
+    foundationFactor;
 
   const stiffness = buildStiffnessMatrix(n, storyStiffness);
 

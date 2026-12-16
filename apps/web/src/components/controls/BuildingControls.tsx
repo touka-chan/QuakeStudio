@@ -12,6 +12,7 @@ import {
   SITE_DEFAULTS,
   SOIL_TYPES,
   SOIL_TYPE_IDS,
+  effectiveFoundationStiffnessFactor,
   type FoundationTypeId,
   type FrameTypeId,
   type MaterialId,
@@ -207,21 +208,28 @@ export function BuildingControls({ side = 'A' }: { side?: CompareSide }) {
         options={FOUNDATION_TYPE_IDS.map((id) => ({
           value: id,
           label: FOUNDATION_TYPES[id].label,
-          hint: `×${FOUNDATION_TYPES[id].stiffnessFactor.toFixed(2)}`,
+          // The × on a foundation is the value for the soil selected above:
+          // soil and foundation work as a pair, so the same shallow footing
+          // is softer on clay than on rock. Showing the bare foundation
+          // factor would promise stiffness the pairing does not deliver.
+          hint: `×${effectiveFoundationStiffnessFactor(building.soilType ?? SITE_DEFAULTS.soilType, id).toFixed(2)}`,
         }))}
         value={building.foundationType ?? SITE_DEFAULTS.foundationType}
         onChange={(foundationType) => apply({ foundationType: foundationType as FoundationTypeId })}
         optionHelp={Object.fromEntries(
           FOUNDATION_TYPE_IDS.map((id) => [
             id,
-            `${FOUNDATION_TYPES[id].description} ${HINT_NOTES.baseStiffness}`,
+            `${FOUNDATION_TYPES[id].description} On ${SOIL_TYPES[building.soilType ?? SITE_DEFAULTS.soilType].label.toLowerCase()} soil its stiffness here is ×${effectiveFoundationStiffnessFactor(building.soilType ?? SITE_DEFAULTS.soilType, id).toFixed(2)}. ${HINT_NOTES.baseStiffness}`,
           ]),
         )}
         glossary="foundation"
       />
 
       <p className="text-xs text-muted-foreground">
-        Soil and foundation factors are placeholders pending engineer review.
+        Soil and foundation work together: the foundation × already reflects the soil selected above
+        — a shallow foundation on clay or organic soil is softer, while a deep foundation reaches
+        past weak surface soil. Soil and foundation factors are placeholders pending engineer
+        review.
       </p>
 
       <p className="rounded-app bg-surface-2 px-3 py-2 text-xs text-muted-foreground">

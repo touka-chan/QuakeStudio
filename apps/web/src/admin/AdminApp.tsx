@@ -15,6 +15,7 @@ type AuthMode = 'checking' | 'backend' | 'local';
 function toSession(login: ApiLogin): AdminSession {
   return {
     email: login.admin.email,
+    displayName: login.admin.displayName,
     signedInAt: new Date().toISOString(),
   };
 }
@@ -116,6 +117,19 @@ export default function AdminApp() {
           if (mode === 'backend') {
             try {
               const result = await apiLogin(email, password);
+              // One login serves students and admins; the admin workspace
+              // additionally requires the flag (revision 15).
+              if (!result.admin.isAdmin) {
+                try {
+                  await apiLogout();
+                } catch {
+                  // The session cookie is cleared again at the next login.
+                }
+                return {
+                  ok: false,
+                  message: 'That account is not an admin. Ask an admin to grant access.',
+                };
+              }
               setSession(toSession(result));
               navigate('/admin');
               return { ok: true };
@@ -143,7 +157,16 @@ export default function AdminApp() {
   return (
     <AdminContentProvider backendEnabled={mode === 'backend'}>
       <ContentEffects />
-      <AdminShell path={path} navigate={navigate} email={session.email} onLogout={handleLogout} />
+      <AdminShell
+        path={path}
+        navigate={navigate}
+        email={session.email}
+        displayName={session.displayName}
+        onProfileUpdated={(displayName, email) =>
+          setSession((prev) => (prev ? { ...prev, displayName, email } : prev))
+        }
+        onLogout={handleLogout}
+      />
     </AdminContentProvider>
   );
 }

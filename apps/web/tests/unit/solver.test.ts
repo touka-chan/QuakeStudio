@@ -151,7 +151,7 @@ describe('simulate — physics sanity', () => {
     expect(braced.maxDisp).toBeLessThan(moment.maxDisp);
   });
 
-  it('amplifies the shaking on soft soil but not on rock', () => {
+  it('amplifies the shaking on clay soil but not on rock', () => {
     /*
      * Site amplification is a placeholder factor, but it must be applied where
      * it says it is: to the ground motion the building feels. Rock is the
@@ -159,17 +159,17 @@ describe('simulate — physics sanity', () => {
      */
     const absent = simulate(BUILDING, MOTION);
     const rock = simulate({ ...BUILDING, soilType: 'rock' }, MOTION);
-    const soft = simulate({ ...BUILDING, soilType: 'soft' }, MOTION);
+    const clay = simulate({ ...BUILDING, soilType: 'clay' }, MOTION);
 
     const peak = (values: number[]) => Math.max(...values.map(Math.abs));
     expect(peak(rock.groundAccel)).toBeCloseTo(peak(absent.groundAccel), 9);
-    expect(peak(soft.groundAccel)).toBeGreaterThan(peak(rock.groundAccel));
+    expect(peak(clay.groundAccel)).toBeGreaterThan(peak(rock.groundAccel));
   });
 
   it('a stiffer foundation shortens the period', () => {
-    const spread = simulate({ ...BUILDING, foundationType: 'spread' }, MOTION);
-    const pile = simulate({ ...BUILDING, foundationType: 'pile' }, MOTION);
-    expect(pile.periodsS[0]!).toBeLessThan(spread.periodsS[0]!);
+    const shallow = simulate({ ...BUILDING, foundationType: 'shallow' }, MOTION);
+    const deep = simulate({ ...BUILDING, foundationType: 'deep' }, MOTION);
+    expect(deep.periodsS[0]!).toBeLessThan(shallow.periodsS[0]!);
   });
 
   it('a taller building sways more', () => {

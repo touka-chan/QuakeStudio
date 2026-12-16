@@ -117,12 +117,21 @@ const buildingConfigBaseSchema = z.object({
   loadsEnabled: z.boolean().optional(),
   /*
    * Site factors. Optional so a saved run written before them still parses,
-   * and absent means the neutral default (rock, spread footings). The UI reads
-   * them through SITE_DEFAULTS; the schema does not invent a value, so an old
-   * run keeps exactly the response it was saved with.
+   * and absent means the neutral default (rock, shallow foundation). Legacy
+   * ids from saved runs (stiff/soft soil, spread/mat/pile foundations) are
+   * migrated to the current classes at this boundary — see schema.ts — so an
+   * old run keeps the response it was saved with as closely as the renamed
+   * classes allow. The UI reads them through SITE_DEFAULTS.
    */
-  soilType: z.enum(SOIL_TYPE_IDS).optional(),
-  foundationType: z.enum(FOUNDATION_TYPE_IDS).optional(),
+  soilType: z.preprocess(
+    (value) => (value === 'stiff' ? 'silt' : value === 'soft' ? 'clay' : value),
+    z.enum(SOIL_TYPE_IDS).optional(),
+  ),
+  foundationType: z.preprocess(
+    (value) =>
+      value === 'spread' || value === 'mat' ? 'shallow' : value === 'pile' ? 'deep' : value,
+    z.enum(FOUNDATION_TYPE_IDS).optional(),
+  ),
   faultDistanceKm: z.number().min(FAULT_DISTANCE_KM.min).max(FAULT_DISTANCE_KM.max).optional(),
 });
 

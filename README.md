@@ -391,6 +391,12 @@ which backend it is using, because the fallback has to thin very long runs to
 fit; a thinned run keeps its peaks and periods exactly but cannot replay the
 animation frame for frame, and the UI says so rather than hiding it.
 
+Signing in is optional. When an account API is configured, the app asks
+before the tour and the welcome gate, and a signed-in student's runs are
+mirrored to their account (`saved_runs`), so they survive clearing browser
+data and follow them to another machine. The browser copy stays the working
+copy; sync merges by run id and never deletes without an explicit delete.
+
 Runs can be **exported to one JSON file** and **imported** on another machine.
 Imports are validated before anything is written: a file from a newer version, a
 truncated file, or simply the wrong file is refused with a readable message,

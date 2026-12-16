@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { ControlsPanel } from './ControlsPanel';
 import { DesktopNotice } from './DesktopNotice';
+import { LoginGate } from './LoginGate';
 import { WelcomeGate } from './WelcomeGate';
 import { PlaybackBar } from './PlaybackBar';
 import { PlaybackClock } from './PlaybackClock';
@@ -15,6 +16,7 @@ import { Tour } from '@/components/tutorial/Tour';
 import { TourButton } from '@/components/tutorial/TourButton';
 import { useTourStore } from '@/store/tourStore';
 import { useUiStore } from '@/store/uiStore';
+import { isBackendEnabled } from '@/api/config';
 
 /* =========================================================================
    App shell — the three-zone workspace.
@@ -38,6 +40,21 @@ export function AppShell({ forceDesktopLayout }: { forceDesktopLayout?: boolean 
   const isDesktop = useIsDesktop(forceDesktopLayout);
   /* True once the tour is out of the way — see Tour.tsx. */
   const tourSettled = useTourStore((s) => s.settled);
+  /*
+   * Revision 12 sequencing: LoginGate → Tour → WelcomeGate.
+   *
+   * `loginDone` starts settled only when no API is configured (the APK and
+   * static builds never ask). Otherwise the tour is not even mounted until
+   * the login ask finishes — mounting it later is safe because its open
+   * state lives in the store, not in mount timing. `loginPrompt` reopens
+   * the same gate from the top bar / Saved runs at any later time.
+   */
+  const [loginDone, setLoginDone] = useState(() => !isBackendEnabled());
+  const [loginPrompt, setLoginPrompt] = useState(false);
+  const finishLogin = () => {
+    setLoginDone(true);
+    setLoginPrompt(false);
+  };
 
   /*
    * The notice comes before the tour and the welcome gate, so a phone user
@@ -52,7 +69,11 @@ export function AppShell({ forceDesktopLayout }: { forceDesktopLayout?: boolean 
   return (
     <TooltipProvider delayDuration={200}>
       <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-        <TopBar assumptionsOpen={assumptionsOpen} onAssumptionsOpenChange={setAssumptionsOpen} />
+        <TopBar
+          assumptionsOpen={assumptionsOpen}
+          onAssumptionsOpenChange={setAssumptionsOpen}
+          onOpenLogin={() => setLoginPrompt(true)}
+        />
 
         {/*
           The three zones, always side by side.
@@ -96,10 +117,17 @@ export function AppShell({ forceDesktopLayout }: { forceDesktopLayout?: boolean 
             reads time, so it keeps ticking whichever zone is in view. */}
         <PlaybackClock />
 
+        {/*
+          The sign-in ask comes first (revision 12): neither the tour nor
+          the welcome gate mounts until it settles. When no API is
+          configured loginDone starts true and nothing is asked.
+        */}
+        <LoginGate open={!loginDone || loginPrompt} initial={!loginDone} onFinish={finishLogin} />
+
         {/* The guided tour. Mounted above the gate on purpose: the tour is
             skippable, the gate is not, so the tour gets the first beat and
             releases the gate when it is done. */}
-        {FEATURES.tourEnabled && TOUR_UI.enabled ? (
+        {loginDone && FEATURES.tourEnabled && TOUR_UI.enabled ? (
           <Tour forceDesktopLayout={forceDesktopLayout} />
         ) : null}
 
@@ -108,7 +136,7 @@ export function AppShell({ forceDesktopLayout }: { forceDesktopLayout?: boolean 
           than in the top bar. Hidden while the tour itself is up — the card
           already offers a way out.
         */}
-        {FEATURES.tourEnabled && TOUR_UI.enabled ? <TourButton /> : null}
+        {loginDone && FEATURES.tourEnabled && TOUR_UI.enabled ? <TourButton /> : null}
 
         {/*
           The gate stays blocking. `blocked` is true only while the tour is
@@ -116,7 +144,10 @@ export function AppShell({ forceDesktopLayout }: { forceDesktopLayout?: boolean 
           already seen the tour gets the gate immediately, and a new user sees
           one overlay at a time rather than two fighting over focus.
         */}
-        <WelcomeGate onOpenAssumptions={() => setAssumptionsOpen(true)} blocked={!tourSettled} />
+        <WelcomeGate
+          onOpenAssumptions={() => setAssumptionsOpen(true)}
+          blocked={!loginDone || !tourSettled}
+        />
       </div>
     </TooltipProvider>
   );

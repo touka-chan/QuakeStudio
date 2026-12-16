@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ClipboardList, Download, Info, Save, Sun, Moon } from 'lucide-react';
+import { ClipboardList, Download, Info, LogOut, Save, Sun, Moon, User } from 'lucide-react';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
@@ -24,6 +24,8 @@ import {
   type ThemePreference,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { isBackendEnabled } from '@/api/config';
+import { useAuthStore } from '@/store/authStore';
 import { DisclaimerBadge } from './DisclaimerBadge';
 
 /* =========================================================================
@@ -35,6 +37,7 @@ import { DisclaimerBadge } from './DisclaimerBadge';
 export function TopBar({
   assumptionsOpen,
   onAssumptionsOpenChange,
+  onOpenLogin,
 }: {
   /**
    * The About & Assumptions dialog is owned by the shell rather than here,
@@ -44,6 +47,8 @@ export function TopBar({
    */
   assumptionsOpen: boolean;
   onAssumptionsOpenChange: (open: boolean) => void;
+  /** Reopen the sign-in ask (revision 12) from the top bar or Saved runs. */
+  onOpenLogin?: () => void;
 }) {
   /*
    * The dialogs live HERE, beside their trigger buttons, rather than in the
@@ -121,7 +126,18 @@ export function TopBar({
               </TooltipContent>
             </Tooltip>
 
-            <SaveLoadDialog open={saveOpen} onOpenChange={setSaveOpen} />
+            <SaveLoadDialog
+              open={saveOpen}
+              onOpenChange={setSaveOpen}
+              onRequestSignIn={
+                onOpenLogin
+                  ? () => {
+                      setSaveOpen(false);
+                      onOpenLogin();
+                    }
+                  : undefined
+              }
+            />
           </Dialog>
         ) : null}
 
@@ -245,6 +261,8 @@ export function TopBar({
 
         <Separator orientation="vertical" className="hidden h-6 md:block" />
 
+        {isBackendEnabled() ? <AccountButton onOpenLogin={onOpenLogin} /> : null}
+
         <ThemeToggle />
 
         {/*
@@ -267,6 +285,64 @@ export function TopBar({
 }
 
 /* ------------------------------------------------------------------------- */
+
+/**
+ * The account affordance (revisions 11/12). Only rendered when an API is
+ * configured; without one there is nowhere to sign in to. Signed in, it
+ * shows the account name and a sign-out; signed out, it reopens the ask.
+ */
+function AccountButton({ onOpenLogin }: { onOpenLogin?: () => void }) {
+  const user = useAuthStore((s) => s.user);
+  const status = useAuthStore((s) => s.status);
+  const refresh = useAuthStore((s) => s.refresh);
+  const logout = useAuthStore((s) => s.logout);
+
+  useEffect(() => {
+    if (status === 'unknown') void refresh();
+  }, [status, refresh]);
+
+  if (!user) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onOpenLogin?.()}
+            aria-label="Sign in to sync saved runs"
+          >
+            <User aria-hidden="true" />
+            <span className="hidden md:inline">Sign in</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-xs">
+          Sign in (optional) to keep saved runs in your account.
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <span className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => onOpenLogin?.()}
+        className="max-w-36 truncate rounded-app px-2 py-1 text-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+        title={`${user.displayName} (${user.email})`}
+      >
+        {user.displayName}
+      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" onClick={() => void logout()} aria-label="Sign out">
+            <LogOut aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="text-xs">Sign out</TooltipContent>
+      </Tooltip>
+    </span>
+  );
+}
 
 function ThemeToggle() {
   const [preference, setPreference] = useState<ThemePreference>(() => readStoredTheme());

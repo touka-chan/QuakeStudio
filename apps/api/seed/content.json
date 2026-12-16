@@ -1,11 +1,14 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T04:44:14.203Z",
+  "updatedAt": "2026-12-16T15:39:02.002Z",
   "branding": {
     "appName": "QuakeStudio",
     "documentTitle": "QuakeStudio",
     "metaDescription": "QuakeStudio — an educational earthquake response simulator. Not a structural safety assessment.",
     "logoIcon": "building",
+    "logoImage": null,
+    "brandPrimary": "#15803d",
+    "brandAccent": "#ca8a04",
     "disclaimerShort": "Educational simulation using simplified assumptions. Not a structural safety assessment.",
     "disclaimerLong": "This is a learning tool, not a safety check. QuakeStudio uses a simplified model with stated assumptions. Its results say nothing about whether a real building is safe."
   },
@@ -112,39 +115,73 @@
         "rock": {
           "label": "Rock",
           "description": "Hard ground. Shaking reaches the building almost unchanged.",
-          "shakingFactor": 1
+          "shakingFactor": 1,
+          "foundationFactors": {
+            "shallow": 1,
+            "deep": 1.1
+          }
         },
-        "stiff": {
-          "label": "Stiff soil",
-          "description": "Firm soil over rock. Slightly stronger shaking than on rock.",
-          "shakingFactor": 1.15
+        "gravel": {
+          "label": "Gravel",
+          "description": "Coarse, compacted granular soil. Firm under footings, shakes about like rock.",
+          "shakingFactor": 1.05,
+          "foundationFactors": {
+            "shallow": 1,
+            "deep": 1.08
+          }
         },
-        "soft": {
-          "label": "Soft soil",
-          "description": "Loose or soft ground. Shaking is amplified, especially for slower buildings.",
-          "shakingFactor": 1.35
+        "sand": {
+          "label": "Sand",
+          "description": "Loose to medium sand. Easy to water-log or liquefy, so shaking grows.",
+          "shakingFactor": 1.2,
+          "foundationFactors": {
+            "shallow": 0.92,
+            "deep": 1.05
+          }
+        },
+        "silt": {
+          "label": "Silt",
+          "description": "Fine, silky soil that holds water. Softer than sand, stronger than clay.",
+          "shakingFactor": 1.15,
+          "foundationFactors": {
+            "shallow": 0.95,
+            "deep": 1.06
+          }
+        },
+        "clay": {
+          "label": "Clay",
+          "description": "Soft, sticky clay. Shaking is amplified and a shallow footing moves with it.",
+          "shakingFactor": 1.35,
+          "foundationFactors": {
+            "shallow": 0.85,
+            "deep": 1
+          }
+        },
+        "organic": {
+          "label": "Organic soil",
+          "description": "Peat and topsoil full of decayed matter. The weakest ground a builder meets.",
+          "shakingFactor": 1.5,
+          "foundationFactors": {
+            "shallow": 0.75,
+            "deep": 0.95
+          }
         }
       },
       "foundationTypes": {
-        "spread": {
-          "label": "Spread footings",
-          "description": "Separate footings under each column. The flexible benchmark.",
+        "shallow": {
+          "label": "Shallow foundation",
+          "description": "Footings and slabs resting near the surface, bearing on the soil just below. Its support depends strongly on that soil.",
           "stiffnessFactor": 1
         },
-        "mat": {
-          "label": "Mat foundation",
-          "description": "One thick slab under the whole building. Distributes load more evenly.",
-          "stiffnessFactor": 1.05
-        },
-        "pile": {
-          "label": "Pile foundation",
-          "description": "Deep piles reaching stronger ground. The stiffest base assumed here.",
+        "deep": {
+          "label": "Deep foundation",
+          "description": "Piles or piers driven through the weak surface soils to firmer ground below, so the soil matters far less.",
           "stiffnessFactor": 1.1
         }
       },
       "defaults": {
         "soilType": "rock",
-        "foundationType": "spread"
+        "foundationType": "shallow"
       },
       "faultDistanceKm": {
         "min": 0,
@@ -498,7 +535,7 @@
     {
       "id": "soil-type",
       "term": "soil type",
-      "definition": "How firm the ground under the building is. Soft soil amplifies shaking; rock barely changes it."
+      "definition": "The ground under the building — rock, gravel, sand, silt, clay or organic soil. Weaker soils amplify shaking and soften a shallow foundation; rock barely changes either."
     },
     {
       "id": "foundation",

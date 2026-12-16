@@ -11,7 +11,7 @@ from sqlalchemy.engine import Engine
 from . import models  # noqa: F401  (register metadata before create_all)
 from .config import Settings, get_settings
 from .db import Base, build_engine, build_session_factory
-from .routers import admin, auth, content, feedback
+from .routers import admin, auth, content, feedback, runs
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
@@ -74,6 +74,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(content.router, prefix="/api/v1")
     app.include_router(feedback.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
+    app.include_router(runs.router, prefix="/api/v1")
 
     @app.get("/api/v1/health")
     def health() -> dict[str, str]:

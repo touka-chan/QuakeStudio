@@ -46,7 +46,7 @@ export function simulate(building: BuildingConfig, motion: GroundMotionConfig): 
    * stored groundAccel is the amplified record, because that is what was
    * actually fed to the building.
    */
-  const soil = SOIL_TYPES[building.soilType ?? SITE_DEFAULTS.soilType];
+  const soil = SOIL_TYPES[building.soilType ?? SITE_DEFAULTS.soilType] ?? SOIL_TYPES.rock;
   if (soil.shakingFactor !== 1) {
     for (let i = 0; i < ground.accel.length; i++) {
       ground.accel[i] = ground.accel[i]! * soil.shakingFactor;

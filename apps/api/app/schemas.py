@@ -26,6 +26,10 @@ class HealthOut(CamelModel):
     database: Literal["ok"]
 
 
+def _normalise(email: str) -> str:
+    return email.strip().lower()
+
+
 class LoginRequest(CamelModel):
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(min_length=1, max_length=256)
@@ -33,17 +37,97 @@ class LoginRequest(CamelModel):
     @field_validator("email")
     @classmethod
     def normalise_email(cls, value: str) -> str:
-        return value.strip().lower()
+        return _normalise(value)
+
+
+class RegisterRequest(CamelModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=8, max_length=256)
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str) -> str:
+        return _normalise(value)
+
+
+class UpdateMeRequest(CamelModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    email: str | None = Field(default=None, min_length=3, max_length=320)
+    current_password: str | None = Field(default=None, max_length=256)
+    new_password: str | None = Field(default=None, min_length=8, max_length=256)
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str | None) -> str | None:
+        return _normalise(value) if value is not None else None
 
 
 class AdminOut(CamelModel):
+    """The signed-in account. Named for the original admin-only API and kept
+    on the wire as `admin` so existing clients keep working."""
+
+    id: UUID | None = None
     email: str
     display_name: str
+    is_admin: bool = False
 
 
 class LoginOut(CamelModel):
     admin: AdminOut
     expires_at: datetime
+
+
+class AdminUserOut(CamelModel):
+    id: UUID
+    email: str
+    display_name: str
+    is_admin: bool
+    is_active: bool
+    created_at: datetime | None = None
+    last_login_at: datetime | None = None
+
+
+class AdminUserList(CamelModel):
+    items: list[AdminUserOut]
+
+
+class GrantAdminRequest(CamelModel):
+    email: str = Field(min_length=3, max_length=320)
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str) -> str:
+        return _normalise(value)
+
+
+class GrantAdminOut(CamelModel):
+    user: AdminUserOut
+    created: bool
+    # Set only when the grant created the account: a one-time password the
+    # granting admin hands over. Never returned again.
+    temporary_password: str | None = None
+
+
+class PatchUserRequest(CamelModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    is_admin: bool | None = None
+    is_active: bool | None = None
+
+
+class SavedRunUpsert(CamelModel):
+    record: dict[str, Any]
+
+
+class SavedRunOut(CamelModel):
+    run_id: str
+    record: dict[str, Any]
+    updated_at: datetime | None = None
+
+
+class SavedRunList(CamelModel):
+    items: list[SavedRunOut]
 
 
 class ContentEnvelope(CamelModel):

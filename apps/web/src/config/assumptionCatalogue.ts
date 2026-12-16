@@ -392,10 +392,31 @@ function siteRows(): AssumptionRow[] {
       label: `${foundation.label} — stiffness multiplier`,
       value: `${num(foundation.stiffnessFactor, 2)}×`,
       raw: foundation.stiffnessFactor,
-      units: '× spread footings',
-      note: 'Applied to story stiffness after the target period is set, like the frame-type multiplier.',
+      units: '× shallow on rock',
+      note: 'Applied to story stiffness after the target period is set, like the frame-type multiplier. The soil pairing below scales it further.',
       placeholder: true,
     });
+  }
+
+  // The soil × foundation pairing: the same foundation is carried
+  // differently by different soils, which is the interaction the client's
+  // revision asks for. One row per pair, read from the soil entries.
+  for (const [soilId, soil] of Object.entries(SOIL_TYPES) as Array<[SoilTypeId, SoilAssumption]>) {
+    for (const [foundationId, foundation] of Object.entries(FOUNDATION_TYPES) as Array<
+      [FoundationTypeId, FoundationAssumption]
+    >) {
+      const factor = soil.foundationFactors[foundationId];
+      rows.push({
+        id: `site-foundation-soil-${foundationId}-${soilId}`,
+        group: 'Site factors',
+        label: `${foundation.label} on ${soil.label} — soil factor`,
+        value: `${num(factor, 2)}×`,
+        raw: factor,
+        units: '× foundation base',
+        note: `How ${soil.label.toLowerCase()} soil carries a ${foundationId} foundation. Effective stiffness = foundation × soil factor. Placeholder pending engineer review.`,
+        placeholder: true,
+      });
+    }
   }
 
   rows.push({

@@ -41,10 +41,22 @@ def require_session(
     return resolved
 
 
-def current_admin(
+def current_user(
     resolved: tuple[AdminSession, AdminUser] = Depends(require_session),
 ) -> AdminUser:
     return resolved[1]
+
+
+def current_admin(
+    resolved: tuple[AdminSession, AdminUser] = Depends(require_session),
+) -> AdminUser:
+    user = resolved[1]
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This area needs an admin account.",
+        )
+    return user
 
 
 def audit(

@@ -204,16 +204,18 @@ export const FORMULAS: readonly FormulaEntry[] = [
     name: 'Foundation stiffness',
     group: 'Building and response',
     definition:
-      'The foundation type multiplies the calibrated story stiffness, the same way the frame type does.',
+      'The foundation type multiplies the calibrated story stiffness, the same way the frame type does. The soil under the building scales it further: a shallow foundation on clay is softer than on rock, while a deep foundation largely escapes the surface soil.',
     symbols:
-      'k_used = stiffness the solver uses · f_frame and f_foundation = stiffness multipliers',
+      'k_used = stiffness the solver uses · f_frame, f_foundation = foundation/frame multipliers · f_soil-foundation = soil pairing factor',
+
     render: () => (
       <>
         <V>k</V>
         <Sub>used</Sub> = <V>k</V>
         <Sub>calibrated</Sub> · <V>f</V>
         <Sub>frame</Sub> · <V>f</V>
-        <Sub>foundation</Sub>
+        <Sub>foundation</Sub> · <V>f</V>
+        <Sub>soil</Sub>
       </>
     ),
   },

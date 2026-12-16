@@ -538,36 +538,61 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
               <div className="space-y-4">
                 <SectionCard
                   title="Soil types"
-                  description="Shaking multiplier applied to the ground motion the building feels."
+                  description="Shaking multiplier, plus how this soil carries each foundation kind. The foundation's effective stiffness is its own factor times the matching soil factor below."
                 >
                   <div className="space-y-3">
                     {SOIL_TYPE_IDS.map((id) => (
-                      <div key={id} className="grid gap-3 md:grid-cols-[7rem_1fr_8rem]">
-                        <Field label="Label">
-                          <AdminInput
-                            value={site.soilTypes[id].label}
-                            onChange={(event) => updateSoil(id, { label: event.target.value })}
-                          />
-                        </Field>
-                        <Field label="Description">
-                          <AdminInput
-                            value={site.soilTypes[id].description}
-                            onChange={(event) =>
-                              updateSoil(id, { description: event.target.value })
-                            }
-                          />
-                        </Field>
-                        <Field label="Shaking ×">
-                          <AdminInput
-                            type="number"
-                            step="0.05"
-                            min="0.1"
-                            value={site.soilTypes[id].shakingFactor}
-                            onChange={(event) =>
-                              updateSoil(id, { shakingFactor: Number(event.target.value) })
-                            }
-                          />
-                        </Field>
+                      <div key={id} className="space-y-2 rounded-app border border-line p-3">
+                        <div className="grid gap-3 md:grid-cols-[7rem_1fr_8rem]">
+                          <Field label="Label">
+                            <AdminInput
+                              value={site.soilTypes[id].label}
+                              onChange={(event) => updateSoil(id, { label: event.target.value })}
+                            />
+                          </Field>
+                          <Field label="Description">
+                            <AdminInput
+                              value={site.soilTypes[id].description}
+                              onChange={(event) =>
+                                updateSoil(id, { description: event.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field label="Shaking ×">
+                            <AdminInput
+                              type="number"
+                              step="0.05"
+                              min="0.1"
+                              value={site.soilTypes[id].shakingFactor}
+                              onChange={(event) =>
+                                updateSoil(id, { shakingFactor: Number(event.target.value) })
+                              }
+                            />
+                          </Field>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {FOUNDATION_TYPE_IDS.map((foundationId) => (
+                            <Field
+                              key={foundationId}
+                              label={`${site.foundationTypes[foundationId].label} on this soil ×`}
+                            >
+                              <AdminInput
+                                type="number"
+                                step="0.05"
+                                min="0.1"
+                                value={site.soilTypes[id].foundationFactors[foundationId]}
+                                onChange={(event) =>
+                                  updateSoil(id, {
+                                    foundationFactors: {
+                                      ...site.soilTypes[id].foundationFactors,
+                                      [foundationId]: Number(event.target.value),
+                                    },
+                                  })
+                                }
+                              />
+                            </Field>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -575,7 +600,7 @@ export function AdminEngineering({ onNavigate }: { onNavigate: (to: string) => v
 
                 <SectionCard
                   title="Foundation types"
-                  description="Stiffness multiplier applied after the target period is set."
+                  description="Base stiffness multiplier on rock. The soil factors above scale it per soil — a shallow foundation on clay ends up softer than this base value."
                 >
                   <div className="space-y-3">
                     {FOUNDATION_TYPE_IDS.map((id) => (

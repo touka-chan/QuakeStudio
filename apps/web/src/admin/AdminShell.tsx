@@ -11,6 +11,7 @@ import {
   Palette,
   SlidersHorizontal,
   Sparkles,
+  User,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -49,6 +50,7 @@ import { AdminDrift } from './pages/AdminDrift';
 import { AdminFeatures } from './pages/AdminFeatures';
 import { AdminFeedback } from './pages/AdminFeedback';
 import { AdminReview } from './pages/AdminReview';
+import { AdminAccount } from './pages/AdminAccount';
 
 type NavItem = {
   id: string;
@@ -140,6 +142,12 @@ const NAV_GROUPS: { label: string; items: Omit<NavItem, 'group'>[] }[] = [
     label: 'Users',
     items: [
       {
+        id: 'account',
+        label: 'Account',
+        icon: User,
+        description: 'Your name, email and password, and other admins.',
+      },
+      {
         id: 'feedback',
         label: 'Feedback',
         icon: ClipboardCheck,
@@ -158,11 +166,15 @@ export function AdminShell({
   path,
   navigate,
   email,
+  displayName,
+  onProfileUpdated,
   onLogout,
 }: {
   path: string;
   navigate: (to: string) => void;
   email: string;
+  displayName?: string;
+  onProfileUpdated?: (displayName: string, email: string) => void;
   onLogout: () => void;
 }) {
   const { content, backendEnabled, feedbackCount } = useAdminContent();
@@ -342,7 +354,7 @@ export function AdminShell({
                 >
                   Sign out
                 </AdminButton>
-                <AccountRow email={email} />
+                <AccountRow email={email} displayName={displayName} onClick={() => go('account')} />
               </div>
             </div>
           </div>
@@ -389,7 +401,7 @@ export function AdminShell({
               >
                 Sign out
               </AdminButton>
-              <AccountRow email={email} />
+              <AccountRow email={email} displayName={displayName} onClick={() => go('account')} />
             </div>
           </aside>
 
@@ -413,7 +425,7 @@ export function AdminShell({
                 description={current.description}
                 eyebrow={current.group}
               />
-              {renderPage(section, go)}
+              {renderPage(section, go, { email, displayName, onProfileUpdated })}
             </main>
           </div>
         </div>
@@ -488,24 +500,60 @@ function SidebarNavigation({
   );
 }
 
-function AccountRow({ email }: { email: string }) {
+function AccountRow({
+  email,
+  displayName,
+  onClick,
+}: {
+  email: string;
+  displayName?: string;
+  onClick?: () => void;
+}) {
+  const name = displayName?.trim() || 'Administrator';
+  const initials = name
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
   return (
-    <div className="mt-2 flex items-center gap-2.5 border-t border-line px-2 pt-3">
+    <button
+      type="button"
+      onClick={onClick}
+      title="Account settings"
+      className="mt-2 flex w-full items-center gap-2.5 rounded-app border-t border-line px-1 pt-3 text-left hover:bg-surface-2"
+    >
       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary ring-1 ring-primary/20">
-        AD
+        {initials || 'AD'}
       </div>
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium leading-5">Administrator</p>
+        <p className="truncate text-sm font-medium leading-5">{name}</p>
         <p className="truncate text-[11px] text-muted-foreground">{email}</p>
       </div>
-    </div>
+    </button>
   );
 }
 
-function renderPage(section: string, go: (id: string) => void) {
+function renderPage(
+  section: string,
+  go: (id: string) => void,
+  account: {
+    email: string;
+    displayName?: string;
+    onProfileUpdated?: (displayName: string, email: string) => void;
+  },
+) {
   switch (section) {
     case 'branding':
       return <AdminBranding />;
+    case 'account':
+      return (
+        <AdminAccount
+          email={account.email}
+          displayName={account.displayName}
+          onProfileUpdated={account.onProfileUpdated}
+        />
+      );
     case 'templates':
       return <AdminTemplates />;
     case 'engineering':
@@ -523,6 +571,6 @@ function renderPage(section: string, go: (id: string) => void) {
     case 'review':
       return <AdminReview />;
     default:
-      return <AdminDashboard onNavigate={go} />;
+      return <AdminDashboard onNavigate={go} displayName={account.displayName} />;
   }
 }

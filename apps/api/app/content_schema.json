@@ -38,6 +38,29 @@
             "activity"
           ]
         },
+        "logoImage": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200000,
+              "pattern": "^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brandPrimary": {
+          "default": "#15803d",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "brandAccent": {
+          "default": "#ca8a04",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
         "disclaimerShort": {
           "type": "string",
           "minLength": 1,
@@ -286,15 +309,35 @@
                       "type": "number",
                       "exclusiveMinimum": 0,
                       "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
                     }
                   },
                   "required": [
                     "label",
                     "description",
-                    "shakingFactor"
+                    "shakingFactor",
+                    "foundationFactors"
                   ]
                 },
-                "stiff": {
+                "gravel": {
                   "type": "object",
                   "properties": {
                     "label": {
@@ -311,15 +354,35 @@
                       "type": "number",
                       "exclusiveMinimum": 0,
                       "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
                     }
                   },
                   "required": [
                     "label",
                     "description",
-                    "shakingFactor"
+                    "shakingFactor",
+                    "foundationFactors"
                   ]
                 },
-                "soft": {
+                "sand": {
                   "type": "object",
                   "properties": {
                     "label": {
@@ -336,25 +399,183 @@
                       "type": "number",
                       "exclusiveMinimum": 0,
                       "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
                     }
                   },
                   "required": [
                     "label",
                     "description",
-                    "shakingFactor"
+                    "shakingFactor",
+                    "foundationFactors"
+                  ]
+                },
+                "silt": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor",
+                    "foundationFactors"
+                  ]
+                },
+                "clay": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor",
+                    "foundationFactors"
+                  ]
+                },
+                "organic": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "shakingFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5
+                    },
+                    "foundationFactors": {
+                      "type": "object",
+                      "properties": {
+                        "shallow": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "deep": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "shallow",
+                        "deep"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description",
+                    "shakingFactor",
+                    "foundationFactors"
                   ]
                 }
               },
               "required": [
                 "rock",
-                "stiff",
-                "soft"
+                "gravel",
+                "sand",
+                "silt",
+                "clay",
+                "organic"
               ]
             },
             "foundationTypes": {
               "type": "object",
               "properties": {
-                "spread": {
+                "shallow": {
                   "type": "object",
                   "properties": {
                     "label": {
@@ -379,32 +600,7 @@
                     "stiffnessFactor"
                   ]
                 },
-                "mat": {
-                  "type": "object",
-                  "properties": {
-                    "label": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 60
-                    },
-                    "description": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 240
-                    },
-                    "stiffnessFactor": {
-                      "type": "number",
-                      "exclusiveMinimum": 0,
-                      "maximum": 5
-                    }
-                  },
-                  "required": [
-                    "label",
-                    "description",
-                    "stiffnessFactor"
-                  ]
-                },
-                "pile": {
+                "deep": {
                   "type": "object",
                   "properties": {
                     "label": {
@@ -431,9 +627,8 @@
                 }
               },
               "required": [
-                "spread",
-                "mat",
-                "pile"
+                "shallow",
+                "deep"
               ]
             },
             "defaults": {
@@ -443,16 +638,18 @@
                   "type": "string",
                   "enum": [
                     "rock",
-                    "stiff",
-                    "soft"
+                    "gravel",
+                    "sand",
+                    "silt",
+                    "clay",
+                    "organic"
                   ]
                 },
                 "foundationType": {
                   "type": "string",
                   "enum": [
-                    "spread",
-                    "mat",
-                    "pile"
+                    "shallow",
+                    "deep"
                   ]
                 }
               },

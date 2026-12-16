@@ -43,8 +43,8 @@ there and the app follows.
 | 10.1 | Building series colours (A–D) | `#0072B2` / `#C46A00` / `#3D8B00` / `#9B5DE5` | ☐ | **Changed from the client spec** — the amber `#E69F00` scored 2.25:1 on the light surface, below the 3:1 non-text minimum. All four now clear 3:1 on both surfaces and sit at least 45° apart in hue — §8a |
 | 11.1 | Comparison change column | `% change from A` | ☐ | Product decision — §8a |
 | 12.1 | localStorage fallback may thin history | thinned, peaks exact | ☐ | **Acceptable? — §8a**, and Group 4 of the review packet |
-| 13.1 | Soil shaking multiplier | rock 1.0×, stiff 1.15×, soft 1.35× | ☐ | **Placeholder** — the client's revision notes the adviser approved adding the inputs (7 Oct 2026); the factors themselves still need the adviser's values — §5c |
-| 13.2 | Foundation stiffness multiplier | spread 1.0×, mat 1.05×, pile 1.1× | ☐ | **Placeholder** — same revision, same review need as 13.1 — §5c |
+| 13.1 | Soil shaking multiplier | rock 1.0×, gravel 1.05×, sand 1.20×, silt 1.15×, clay 1.35×, organic 1.50× | ☐ | **Placeholder** — the client's revision notes the adviser approved adding the inputs (7 Oct 2026) and named the six soil classes; the factors themselves still need the adviser's values — §5c |
+| 13.2 | Foundation stiffness multiplier, incl. soil pairing | shallow 1.0×, deep 1.1× on rock; soil pairings shallow: rock 1.0, gravel 1.0, sand 0.92, silt 0.95, clay 0.85, organic 0.75 — deep: 1.10, 1.08, 1.05, 1.06, 1.00, 0.95 | ☐ | **Placeholder** — effective multiplier is foundation base × soil pairing, so a shallow footing on clay/organic is softer than on rock while a deep foundation largely ignores the surface soil — §5c |
 | 13.3 | Magnitude–distance shaking estimate | `0.02·10^(0.5M)/(R+10)^1.2` g | ☐ | **Placeholder attenuation** — only suggests a strength the user may apply; it never changes the motion silently — §5c |
 
 ---
@@ -236,8 +236,8 @@ What each one does:
 
 | Input | Where | What it does in the model |
 |---|---|---|
-| Soil type | Building tab | Multiplies the ground motion the building feels (`a_eff = a_g · S_soil`). |
-| Foundation | Building tab | Multiplies the calibrated story stiffness (`k = k_cal · f_frame · f_foundation`). |
+| Soil type | Building tab | Multiplies the ground motion the building feels (`a_eff = a_g · S_soil`), and scales how well each foundation kind is supported. Six classes (revision 13): rock, gravel, sand, silt, clay, organic. |
+| Foundation | Building tab | Multiplies the calibrated story stiffness (`k = k_cal · f_frame · f_foundation · f_soil-foundation`). Two kinds (revision 14): shallow and deep. The soil pairing is what makes the same shallow footing softer on clay than on rock. |
 | Fault distance | Site & ground | With magnitude, only produces an estimate of shaking strength. |
 | Magnitude | Site & ground | Recorded with the run; feeds the same estimate. |
 
@@ -248,12 +248,17 @@ attenuation relation is invented placeholder math, and an invented number must
 not look like a computed result.
 
 Backwards compatibility: all four fields are optional on the stored records.
-Absent means the neutral default (rock, spread footings), so a run saved before
-the fields existed replays exactly as recorded.
+Absent means the neutral default (rock, shallow foundation), so a run saved
+before the fields existed replays exactly as recorded. Runs and content
+documents saved with the previous classes (Rock/Stiff/Soft;
+Spread/Mat/Pile) are migrated at the validation boundary —
+stiff → silt, soft → clay, spread/mat → shallow, pile → deep — so old
+records still parse after the revision 13/14 rename.
 
 Open questions for the adviser:
 
-1. What are the real site factors per soil type (and are three classes enough)?
+1. What are the real site factors per soil class (and the soil×foundation
+   pairings added in revision 14)?
 2. What should foundation type change — stiffness, damping, or base fixity?
 3. Is a magnitude–distance attenuation relation wanted at all, and if so,
    which one? If not, the two inputs should be removed rather than left as a

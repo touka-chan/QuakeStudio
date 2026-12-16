@@ -6,7 +6,7 @@ import { BrandMark } from '@/components/brand/BrandMark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DEMO_CREDENTIALS } from './auth';
+import { readDemoAccount } from './auth';
 
 export type SignInResult = { ok: true } | { ok: false; message: string };
 
@@ -99,8 +99,8 @@ export function AdminLogin({
         ) : (
           <div className="rounded-app bg-surface-2 p-3 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">Demo credentials</p>
-            <p>{DEMO_CREDENTIALS.email}</p>
-            <p>{DEMO_CREDENTIALS.password}</p>
+            <p>{readDemoAccount().email}</p>
+            <p>{readDemoAccount().password}</p>
           </div>
         )}
 

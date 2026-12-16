@@ -44,11 +44,15 @@ def ensure_admin(
             email=normalised,
             password_hash=hash_password(password),
             display_name=display_name,
+            is_admin=True,
+            is_active=True,
         )
         db.add(user)
         db.flush()
     elif update_existing:
         user.display_name = display_name
+        user.is_admin = True
+        user.is_active = True
         if password:
             user.password_hash = hash_password(password)
     return user, created

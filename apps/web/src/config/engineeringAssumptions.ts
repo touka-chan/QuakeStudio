@@ -403,8 +403,10 @@ export const GROUND_MOTION_PRESETS: Record<
  *
  * WHAT IS IMPLEMENTED, AND WHAT IS NOT
  *
- *   • Soil type multiplies the shaking the building receives.
- *   • Foundation type multiplies the story stiffness.
+ *   • Soil type multiplies the shaking the building receives, and scales how
+ *     well each foundation kind is supported (shallow footings suffer most on
+ *     weak soils; deep foundations bypass them).
+ *   • Foundation type multiplies the story stiffness, after that soil scaling.
  *   • Fault distance and magnitude estimate a shaking strength the user can
  *     apply to the strength control. They never change the simulation
  *     silently.
@@ -419,6 +421,13 @@ export type SoilAssumption = {
   readonly description: string;
   /** Multiplier on the ground shaking reaching the building. */
   readonly shakingFactor: number;
+  /**
+   * Multiplier this soil applies to a foundation's stiffness, per foundation
+   * type. Weak surface soils soften a shallow foundation a lot and a deep
+   * one much less, which is the soil–foundation interaction the revision
+   * asks for. PLACEHOLDER – needs engineer review
+   */
+  readonly foundationFactors: Record<FoundationTypeId, number>;
 };
 
 export const SOIL_TYPES: Record<SoilTypeId, SoilAssumption> = {
@@ -426,47 +435,88 @@ export const SOIL_TYPES: Record<SoilTypeId, SoilAssumption> = {
     label: 'Rock',
     description: 'Hard ground. Shaking reaches the building almost unchanged.',
     shakingFactor: 1.0, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 1.0, deep: 1.1 }, // PLACEHOLDER – needs engineer review
   },
-  stiff: {
-    label: 'Stiff soil',
-    description: 'Firm soil over rock. Slightly stronger shaking than on rock.',
+  gravel: {
+    label: 'Gravel',
+    description: 'Coarse, compacted granular soil. Firm under footings, shakes about like rock.',
+    shakingFactor: 1.05, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 1.0, deep: 1.08 }, // PLACEHOLDER – needs engineer review
+  },
+  sand: {
+    label: 'Sand',
+    description: 'Loose to medium sand. Easy to water-log or liquefy, so shaking grows.',
+    shakingFactor: 1.2, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 0.92, deep: 1.05 }, // PLACEHOLDER – needs engineer review
+  },
+  silt: {
+    label: 'Silt',
+    description: 'Fine, silky soil that holds water. Softer than sand, stronger than clay.',
     shakingFactor: 1.15, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 0.95, deep: 1.06 }, // PLACEHOLDER – needs engineer review
   },
-  soft: {
-    label: 'Soft soil',
-    description: 'Loose or soft ground. Shaking is amplified, especially for slower buildings.',
+  clay: {
+    label: 'Clay',
+    description: 'Soft, sticky clay. Shaking is amplified and a shallow footing moves with it.',
     shakingFactor: 1.35, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 0.85, deep: 1.0 }, // PLACEHOLDER – needs engineer review
+  },
+  organic: {
+    label: 'Organic soil',
+    description: 'Peat and topsoil full of decayed matter. The weakest ground a builder meets.',
+    shakingFactor: 1.5, // PLACEHOLDER – needs engineer review
+    foundationFactors: { shallow: 0.75, deep: 0.95 }, // PLACEHOLDER – needs engineer review
   },
 };
 
 export type FoundationAssumption = {
   readonly label: string;
   readonly description: string;
-  /** Multiplier on story stiffness relative to spread footings. */
+  /**
+   * Multiplier on story stiffness relative to a shallow foundation on rock.
+   * The soil under the building scales this further — see
+   * `effectiveFoundationStiffnessFactor`.
+   */
   readonly stiffnessFactor: number;
 };
 
 export const FOUNDATION_TYPES: Record<FoundationTypeId, FoundationAssumption> = {
-  spread: {
-    label: 'Spread footings',
-    description: 'Separate footings under each column. The flexible benchmark.',
+  shallow: {
+    label: 'Shallow foundation',
+    description:
+      'Footings and slabs resting near the surface, bearing on the soil just below. Its support depends strongly on that soil.',
     stiffnessFactor: 1.0, // PLACEHOLDER – needs engineer review
   },
-  mat: {
-    label: 'Mat foundation',
-    description: 'One thick slab under the whole building. Distributes load more evenly.',
-    stiffnessFactor: 1.05, // PLACEHOLDER – needs engineer review
-  },
-  pile: {
-    label: 'Pile foundation',
-    description: 'Deep piles reaching stronger ground. The stiffest base assumed here.',
+  deep: {
+    label: 'Deep foundation',
+    description:
+      'Piles or piers driven through the weak surface soils to firmer ground below, so the soil matters far less.',
     stiffnessFactor: 1.1, // PLACEHOLDER – needs engineer review
   },
 };
 
+/**
+ * The stiffness multiplier a building actually gets: the foundation's own
+ * factor scaled by how this soil carries that kind of foundation.
+ *
+ * Unknown ids (a record written before a rename that slipped past the schema
+ * migration) fall back to the neutral rock/shallow pair rather than NaN —
+ * the same defensive read the solver has always made for absent site fields.
+ */
+export function effectiveFoundationStiffnessFactor(
+  soilType: SoilTypeId | string | undefined,
+  foundationType: FoundationTypeId | string | undefined,
+): number {
+  const soil = SOIL_TYPES[soilType as SoilTypeId] ?? SOIL_TYPES.rock;
+  const foundation =
+    FOUNDATION_TYPES[foundationType as FoundationTypeId] ?? FOUNDATION_TYPES.shallow;
+  const soilFactor = soil.foundationFactors?.[foundationType as FoundationTypeId] ?? 1;
+  return foundation.stiffnessFactor * soilFactor;
+}
+
 export const SITE_DEFAULTS = {
   soilType: 'rock' as SoilTypeId,
-  foundationType: 'spread' as FoundationTypeId,
+  foundationType: 'shallow' as FoundationTypeId,
   faultDistanceKm: 10,
   magnitude: 6,
 };

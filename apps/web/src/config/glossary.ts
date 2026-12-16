@@ -85,7 +85,7 @@ export const BASELINE_GLOSSARY: readonly GlossaryEntryContent[] = [
   ),
   entry(
     'soil type',
-    'How firm the ground under the building is. Soft soil amplifies shaking; rock barely changes it.',
+    'The ground under the building — rock, gravel, sand, silt, clay or organic soil. Weaker soils amplify shaking and soften a shallow foundation; rock barely changes either.',
   ),
   entry(
     'foundation',

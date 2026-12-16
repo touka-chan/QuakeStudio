@@ -14,6 +14,9 @@ export const DEFAULT_BRANDING: BrandingContent = {
   metaDescription:
     'QuakeStudio — an educational earthquake response simulator. Not a structural safety assessment.',
   logoIcon: 'building',
+  logoImage: null,
+  brandPrimary: '#15803d',
+  brandAccent: '#ca8a04',
   disclaimerShort:
     'Educational simulation using simplified assumptions. Not a structural safety assessment.',
   disclaimerLong:

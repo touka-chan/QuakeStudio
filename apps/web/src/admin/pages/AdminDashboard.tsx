@@ -35,7 +35,13 @@ import {
   StatusBadge,
 } from '../AdminUI';
 
-export function AdminDashboard({ onNavigate }: { onNavigate: (to: string) => void }) {
+export function AdminDashboard({
+  onNavigate,
+  displayName,
+}: {
+  onNavigate: (to: string) => void;
+  displayName?: string;
+}) {
   const { content, importJson, reset, backendEnabled, feedbackCount } = useAdminContent();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
@@ -213,7 +219,9 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (to: string) => voi
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
               Admin workspace
             </p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight">{greeting}, Administrator.</h2>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">
+              {greeting}, {displayName?.trim() || 'Administrator'}.
+            </h2>
             <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
               Everything students see is edited from here. You have{' '}
               <strong className="font-semibold text-foreground">

@@ -1,8 +1,9 @@
 """SQLAlchemy models for the QuakeStudio API.
 
-The schema is deliberately small: admin identity, versioned content, feedback,
-and an audit trail. Simulation results stay on the device, so there is no run
-table and no time-history storage.
+The schema is deliberately small: user identity (students plus admins),
+versioned content, feedback, an audit trail, and optionally synced saved
+runs. Runs always live in the browser first; when a student is signed in
+they are copied to their account so they survive a browser clear.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     text,
 )
@@ -66,12 +68,19 @@ class UTCDateTime(TypeDecorator[datetime]):
 
 
 class AdminUser(Base):
+    """A sign-in account. `is_admin` separates students from administrators.
+
+    The table keeps its original name (`admin_users`) so the first migration
+    and every existing foreign key keep working; the flag is what changed.
+    """
+
     __tablename__ = "admin_users"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False, default="Administrator")
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=utcnow
@@ -96,6 +105,35 @@ class AdminSession(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     user_agent: Mapped[str | None] = mapped_column(String(255))
     ip_address: Mapped[str | None] = mapped_column(String(64))
+
+
+class SavedRun(Base):
+    """One saved run synced to an account (revision 11).
+
+    The record is the exact JSON bundle the browser keeps in IndexedDB, so a
+    run saved on one machine replays identically on another. `run_id` is the
+    browser record's own id; the pair (user, run_id) is unique, and uploads
+    upsert — re-saving the same run overwrites its synced copy.
+    """
+
+    __tablename__ = "saved_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    run_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    record: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "run_id", name="uq_saved_runs_user_run"),
+    )
 
 
 class ContentVersion(Base):

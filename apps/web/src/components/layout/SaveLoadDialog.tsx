@@ -17,6 +17,9 @@ import { bundleFilename, isPartialImport, RunImportError } from '@/lib/runJson';
 import { formatMm } from '@/lib/utils';
 import { getRunStorage } from '@/storage';
 import { createRunRecord } from '@/storage/types';
+import { pushRun, removeRunEverywhere, syncAvailable, syncSavedRuns } from '@/lib/runSync';
+import { isBackendEnabled } from '@/api/config';
+import { useAuthStore } from '@/store/authStore';
 import { useConfigStore } from '@/store/configStore';
 import { sideAt, useCompareStore } from '@/store/compareStore';
 import { APP_VERSION, type RunRecord, type RunSummary } from '@/types';
@@ -55,10 +58,15 @@ type Status = { tone: 'ok' | 'warn' | 'error'; message: string } | null;
 export function SaveLoadDialog({
   open,
   onOpenChange,
+  onRequestSignIn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Reopen the sign-in ask (revision 11) without losing the dialog flow. */
+  onRequestSignIn?: () => void;
 }) {
+  const user = useAuthStore((s) => s.user);
+  const backendEnabled = isBackendEnabled();
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
@@ -100,17 +108,25 @@ export function SaveLoadDialog({
     let cancelled = false;
     setDeleteTarget(null);
 
-    storage
-      .listRuns()
-      .then((found) => {
+    void (async () => {
+      try {
+        // Revision 11: when signed in, merge this browser with the account
+        // before listing, so the dialog never shows a stale half.
+        if (isBackendEnabled()) {
+          await useAuthStore.getState().refresh();
+          if (!cancelled && syncAvailable()) {
+            await syncSavedRuns(storage);
+          }
+        }
+        const found = await storage.listRuns();
         if (cancelled) return;
         setRuns(found);
         setStatus(null);
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (cancelled) return;
         setStatus({ tone: 'error', message: describe(error) });
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -126,9 +142,11 @@ export function SaveLoadDialog({
 
     setBusy(true);
     try {
+      const savedRecords: RunRecord[] = [];
       const base = await storage.saveRun(
         createRunRecord({ building, motion, result, appVersion: APP_VERSION }),
       );
+      savedRecords.push(base);
 
       /*
        * In comparison mode, save each other building alongside A so the set
@@ -151,14 +169,31 @@ export function SaveLoadDialog({
           appVersion: APP_VERSION,
           id: `${base.id}-${sideAt(i + 1).toLowerCase()}`,
         });
-        await storage.saveRun(record);
+        savedRecords.push(await storage.saveRun(record));
+      }
+
+      // Revision 11: mirror to the account when signed in. A sync failure
+      // never loses the local save — it is reported as its own warning.
+      let syncFailed = false;
+      if (syncAvailable()) {
+        for (const record of savedRecords) {
+          try {
+            await pushRun(record);
+          } catch {
+            syncFailed = true;
+          }
+        }
       }
 
       setStatus({
-        tone: storage.isDegraded ? 'warn' : 'ok',
+        tone: storage.isDegraded || syncFailed ? 'warn' : 'ok',
         message: storage.isDegraded
           ? 'Saved, but this browser had to shorten the history. Peaks and periods are exact; replay may differ.'
-          : 'Saved.',
+          : syncFailed
+            ? 'Saved in this browser, but syncing to your account failed. It will retry when you reopen Saved runs.'
+            : syncAvailable()
+              ? 'Saved and synced to your account.'
+              : 'Saved.',
       });
       await refresh();
     } catch (error) {
@@ -171,7 +206,12 @@ export function SaveLoadDialog({
   const load = async (id: string) => {
     setBusy(true);
     try {
-      const record: RunRecord | null = await storage.loadRun(id);
+      let record: RunRecord | null = await storage.loadRun(id);
+      if (!record && syncAvailable()) {
+        // Not on this device yet: merge first, then read again.
+        await syncSavedRuns(storage);
+        record = await storage.loadRun(id);
+      }
       if (!record) {
         setStatus({ tone: 'error', message: 'That run is no longer saved.' });
         return;
@@ -189,7 +229,9 @@ export function SaveLoadDialog({
   const remove = async (id: string) => {
     setBusy(true);
     try {
-      await storage.deleteRun(id);
+      // Deletes locally and on the account (revision 11); offline, a
+      // tombstone finishes the account delete at the next sync.
+      await removeRunEverywhere(storage, id);
       await refresh();
     } catch (error) {
       setStatus({ tone: 'error', message: describe(error) });
@@ -237,10 +279,25 @@ export function SaveLoadDialog({
       <DialogHeader>
         <DialogTitle>Saved runs</DialogTitle>
         <DialogDescription>
-          Runs are stored in this browser ({storage.backendName}). Export to move them to another
-          machine or share them.
+          {backendEnabled && user
+            ? `Runs are stored in this browser (${storage.backendName}) and synced to ${user.email}. Export to move them to another machine or share them.`
+            : `Runs are stored in this browser (${storage.backendName}). Export to move them to another machine or share them.`}
         </DialogDescription>
       </DialogHeader>
+
+      {backendEnabled && !user ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-app border border-line bg-surface-2 px-3 py-2.5 text-sm">
+          <p className="min-w-0 flex-1 text-muted-foreground">
+            Runs kept only in this browser can be lost if browser data is cleared. Signing in is
+            optional, but it keeps them safe in your account.
+          </p>
+          {onRequestSignIn ? (
+            <Button size="sm" variant="outline" onClick={onRequestSignIn}>
+              Sign in
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <Tabs defaultValue="runs">
         <TabsList>
@@ -369,7 +426,9 @@ export function SaveLoadDialog({
           <DialogHeader>
             <DialogTitle>Delete this run?</DialogTitle>
             <DialogDescription>
-              “{deleteTarget?.name}” will be removed from this browser. This cannot be undone.
+              “{deleteTarget?.name}” will be removed{' '}
+              {syncAvailable() ? 'from this browser and your account' : 'from this browser'}. This
+              cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

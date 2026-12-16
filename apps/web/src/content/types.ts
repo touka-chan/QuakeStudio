@@ -17,10 +17,10 @@ export type MaterialId = (typeof MATERIAL_IDS)[number];
 export const FRAME_TYPE_IDS = ['moment', 'braced'] as const;
 export type FrameTypeId = (typeof FRAME_TYPE_IDS)[number];
 
-export const SOIL_TYPE_IDS = ['rock', 'stiff', 'soft'] as const;
+export const SOIL_TYPE_IDS = ['rock', 'gravel', 'sand', 'silt', 'clay', 'organic'] as const;
 export type SoilTypeId = (typeof SOIL_TYPE_IDS)[number];
 
-export const FOUNDATION_TYPE_IDS = ['spread', 'mat', 'pile'] as const;
+export const FOUNDATION_TYPE_IDS = ['shallow', 'deep'] as const;
 export type FoundationTypeId = (typeof FOUNDATION_TYPE_IDS)[number];
 
 export const OCCUPANCY_IDS = ['office', 'residential', 'parking', 'storage', 'custom'] as const;
@@ -72,6 +72,13 @@ export type SoilTypeContent = {
   description: string;
   /** Multiplier on the ground motion the building feels. */
   shakingFactor: number;
+  /**
+   * How this soil changes a foundation's stiffness, per foundation type.
+   * The effective foundation multiplier is the foundation's own factor times
+   * the factor for this soil — so the same shallow foundation is softer on
+   * clay than on rock, while a deep foundation changes far less.
+   */
+  foundationFactors: Record<FoundationTypeId, number>;
 };
 
 export type FoundationTypeContent = {
@@ -248,6 +255,16 @@ export type BrandingContent = {
   documentTitle: string;
   metaDescription: string;
   logoIcon: LogoIcon;
+  /**
+   * Optional uploaded logo (a downscaled data URL). When set it replaces the
+   * glyph in the app mark and the browser-tab icon; the installed-app icon
+   * stays a build asset. Null means "use the glyph".
+   */
+  logoImage: string | null;
+  /** Main brand colour (light mode). Dark mode derives from it. */
+  brandPrimary: string;
+  /** Secondary brand colour (the yellow accent). Dark mode derives from it. */
+  brandAccent: string;
   disclaimerShort: string;
   disclaimerLong: string;
 };
